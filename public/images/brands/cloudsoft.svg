@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 60" fill="none">
+  <rect width="180" height="60" rx="10" fill="#E6F4F1"/>
+  <circle cx="34" cy="30" r="14" fill="#128C7E"/>
+  <circle cx="44" cy="27" r="10" fill="#34D399" fill-opacity="0.7"/>
+  <text x="110" y="36" text-anchor="middle" font-family="system-ui, sans-serif" font-size="19" font-weight="800" fill="#0F766E">CloudSoft</text>
+</svg>

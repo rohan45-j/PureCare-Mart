@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 60" fill="none">
+  <rect width="180" height="60" rx="10" fill="#FEF2F2"/>
+  <rect x="20" y="18" width="24" height="24" rx="6" fill="#F05C4F"/>
+  <circle cx="32" cy="30" r="5" fill="#FFFFFF"/>
+  <text x="110" y="36" text-anchor="middle" font-family="system-ui, sans-serif" font-size="19" font-weight="800" fill="#BE123C">LittleNest</text>
+</svg>

@@ -1,0 +1,166 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Heart, ShoppingCart, Star } from "lucide-react";
+import { calcDiscountPercent, formatBdt } from "@/lib/utils/format";
+import type { ProductCardData } from "./QuickViewModal";
+import { SafeImage } from "./SafeImage";
+import { useStorefront } from "./StorefrontProviders";
+
+export { type ProductCardData } from "./QuickViewModal";
+
+export function ProductCard({ product }: { product: ProductCardData }) {
+  const router = useRouter();
+  const { addToCart, toggleWishlist, wishlistIds } = useStorefront();
+  const [adding, setAdding] = useState(false);
+
+  const defaultVariant = product.variants[0];
+  const regPrice = Number(
+    defaultVariant?.regularPrice ?? product.baseRegularPrice
+  );
+  const salePrice = Number(defaultVariant?.salePrice ?? product.baseSalePrice);
+  const discountPct = calcDiscountPercent(regPrice, salePrice);
+
+  const totalStock = product.variants.reduce(
+    (sum, v) => sum + (v.inventory?.quantityOnHand ?? 0),
+    0
+  );
+  const inStock = totalStock > 0;
+  const wishlisted = wishlistIds.has(product.id);
+  const rating = Math.round(Number(product.ratingAvg ?? 0));
+
+  async function handleAddToCart(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!defaultVariant || !inStock) return;
+    setAdding(true);
+    await addToCart(defaultVariant.id, 1);
+    setAdding(false);
+  }
+
+  async function handleOrderNow(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!defaultVariant || !inStock) return;
+    setAdding(true);
+    const ok = await addToCart(defaultVariant.id, 1);
+    setAdding(false);
+    if (ok) {
+      router.push("/checkout");
+    }
+  }
+
+  return (
+    <article className="group relative flex flex-col justify-between overflow-hidden rounded-[14px] border border-[var(--shop-card-border,#EBEBEB)] bg-[var(--shop-card-bg,#FFFFFF)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[var(--shop-card-hover-border,#F05C4F)] hover:ring-1 hover:ring-[var(--shop-card-hover-border,#F05C4F)] hover:shadow-[0_12px_28px_-8px_rgba(15,23,42,0.12)]">
+      {/* Top Badges, Wishlist Heart & Image */}
+      <div className="relative">
+        {discountPct > 0 && (
+          <span className="absolute left-0 top-0 z-10 rounded-br-[18px] rounded-tl-[14px] bg-[var(--shop-offer-badge,#128C7E)] px-3 py-1 text-[11px] font-bold text-white">
+            -{discountPct}% OFF
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            void toggleWishlist(product.id);
+          }}
+          aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          className="absolute right-3 top-2.5 z-10 flex h-7 w-7 items-center justify-center text-[var(--shop-heart-color,#128C7E)] transition-transform duration-200 hover:scale-115 active:scale-90"
+        >
+          <Heart
+            className={`h-5 w-5 ${
+              wishlisted
+                ? "fill-[var(--shop-heart-active,#F05C4F)] text-[var(--shop-heart-active,#F05C4F)]"
+                : "text-[var(--shop-heart-color,#128C7E)]"
+            }`}
+          />
+        </button>
+
+        <Link href={`/product/${product.slug}`} className="block">
+          <div className="relative aspect-square w-full overflow-hidden bg-[var(--shop-card-bg,#FFFFFF)] px-4 pb-2 pt-8">
+            <SafeImage
+              src={product.images[0]?.url}
+              alt={product.images[0]?.altText || product.title}
+              className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
+            />
+          </div>
+        </Link>
+      </div>
+
+      {/* Product Info */}
+      <div className="flex flex-1 flex-col justify-between px-3.5 pb-3.5 pt-1">
+        <div>
+          <Link href={`/product/${product.slug}`}>
+            <h3 className="line-clamp-2 min-h-[40px] text-[13.5px] font-bold leading-[20px] text-[#111827] transition-colors group-hover:text-[var(--shop-card-hover-border,#F05C4F)] sm:text-[14px]">
+              {product.title}
+            </h3>
+          </Link>
+
+          {/* Rating Row */}
+          <div className="mt-1.5 flex items-center gap-0.5">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Star
+                key={star}
+                className={`h-3.5 w-3.5 ${
+                  star <= rating
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-amber-400"
+                }`}
+              />
+            ))}
+            <span className="ml-1 text-[11px] font-medium text-slate-600">
+              ({product.reviewCount})
+            </span>
+          </div>
+        </div>
+
+        {/* Price + Cart Button + Order Now CTA */}
+        <div className="mt-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex items-baseline gap-1.5">
+              <span className="whitespace-nowrap text-[16px] font-extrabold leading-5 text-[var(--shop-primary,#F05C4F)] sm:text-[18px] sm:leading-6">
+                {formatBdt(salePrice)}
+              </span>
+              {regPrice > salePrice && (
+                <span className="whitespace-nowrap text-[11px] font-medium text-slate-400 line-through sm:text-[12px]">
+                  {formatBdt(regPrice)}
+                </span>
+              )}
+            </div>
+
+            {inStock && (
+              <button
+                type="button"
+                disabled={adding}
+                onClick={handleAddToCart}
+                aria-label="Add to cart"
+                className="flex h-[32px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-[4px] bg-[var(--shop-primary,#F05C4F)] px-2.5 text-xs font-semibold text-white transition-all duration-200 hover:bg-[var(--shop-primary-hover,#df4d40)] hover:shadow-sm active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <ShoppingCart className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Cart</span>
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={!inStock || adding}
+            onClick={handleOrderNow}
+            className={`mt-2.5 flex h-[38px] w-full items-center justify-center rounded-[5px] text-[14px] font-semibold transition-all duration-200 sm:text-[15px] ${
+              inStock
+                ? "cursor-pointer bg-[var(--shop-secondary,#128C7E)] text-white hover:bg-[var(--shop-secondary-hover,#0e7367)] hover:shadow-sm active:scale-[0.98]"
+                : "cursor-not-allowed bg-[#F1F3F5] text-slate-600"
+            }`}
+          >
+            {inStock ? "Order Now" : "Out of Stock"}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}

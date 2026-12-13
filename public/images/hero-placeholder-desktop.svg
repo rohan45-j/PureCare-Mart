@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 360" fill="none">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1340" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F7FA"/>
+      <stop offset="55%" stop-color="#B2EBF2"/>
+      <stop offset="100%" stop-color="#FFEBE8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1340" height="360" fill="url(#bg1)"/>
+  <circle cx="1120" cy="180" r="220" fill="#FFFFFF" fill-opacity="0.4"/>
+  <circle cx="180" cy="290" r="160" fill="#128C7E" fill-opacity="0.08"/>
+  <rect x="80" y="64" width="170" height="34" rx="17" fill="#128C7E"/>
+  <text x="165" y="86" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">MEGA BABY CARE</text>
+  <text x="80" y="155" font-family="system-ui, sans-serif" font-size="44" font-weight="800" fill="#1E293B">Ultra-Soft Baby Diapers</text>
+  <text x="80" y="202" font-family="system-ui, sans-serif" font-size="24" font-weight="600" fill="#334155">12-Hour Breathable Comfort &amp; Up to 35% Off</text>
+  <rect x="80" y="236" width="180" height="48" rx="8" fill="#F05C4F"/>
+  <text x="170" y="266" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">SHOP NOW →</text>
+  <g transform="translate(880, 56)">
+    <rect x="0" y="30" width="160" height="210" rx="18" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+    <rect x="20" y="54" width="120" height="80" rx="10" fill="#E6F4F1"/>
+    <text x="80" y="102" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="800" fill="#128C7E">PANT M46</text>
+    <text x="80" y="170" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#334155">CloudSoft Ultra</text>
+    <rect x="34" y="188" width="92" height="28" rx="6" fill="#F05C4F"/>
+    <text x="80" y="207" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">-21% OFF</text>
+    <rect x="190" y="50" width="150" height="190" rx="18" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+    <rect x="210" y="72" width="110" height="72" rx="10" fill="#FEF2F2"/>
+    <text x="265" y="114" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="800" fill="#F05C4F">WIPES 3X</text>
+    <text x="265" y="176" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#334155">99% Pure Water</text>
+    <rect x="220" y="192" width="90" height="26" rx="6" fill="#128C7E"/>
+    <text x="265" y="209" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">BEST SELLER</text>
+  </g>
+</svg>

@@ -1,0 +1,91 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Grid, Home, MessageCircle, User } from "lucide-react";
+import { ScrollToTopButton } from "@/components/ui/ScrollToTopButton";
+import { useStorefront } from "./StorefrontProviders";
+
+export function MobileBottomNavAndChat({
+  supportPhone,
+  whatsappNumber,
+}: {
+  supportPhone: string;
+  whatsappNumber?: string | null;
+}) {
+  const pathname = usePathname();
+  const { customer } = useStorefront();
+
+  const chatTarget = whatsappNumber
+    ? `https://wa.me/${whatsappNumber.replace(/[^0-9+]/g, "")}`
+    : `tel:${supportPhone}`;
+
+  return (
+    <>
+      {/* Global Back-to-Top Arrow */}
+      <ScrollToTopButton bottomOffsetClass="bottom-[72px] right-4 md:bottom-[82px] md:right-5" />
+
+      {/* Desktop/Tablet Floating Support FAB */}
+      <a
+        href={chatTarget}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Customer support chat"
+        className="fixed bottom-6 right-5 z-40 hidden h-12 w-12 items-center justify-center rounded-full bg-[#F05C4F] text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-xl active:scale-95 md:flex"
+      >
+        <MessageCircle className="h-6 w-6" />
+      </a>
+
+      {/* Mobile Fixed 4-Tab Bottom Navigation */}
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-slate-200/90 bg-white/95 py-1.5 backdrop-blur-md shadow-[0_-4px_16px_rgba(15,23,42,0.06)] md:hidden"
+      >
+        <Link
+          href="/"
+          className={`mx-auto flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-semibold transition-all duration-150 active:scale-95 ${
+            pathname === "/" ? "bg-[#F05C4F]/10 text-[#F05C4F]" : "text-slate-600"
+          }`}
+        >
+          <Home className="h-5 w-5" />
+          <span>Home</span>
+        </Link>
+
+        <Link
+          href="/categories"
+          className={`mx-auto flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-semibold transition-all duration-150 active:scale-95 ${
+            pathname.startsWith("/categories")
+              ? "bg-[#F05C4F]/10 text-[#F05C4F]"
+              : "text-slate-600"
+          }`}
+        >
+          <Grid className="h-5 w-5" />
+          <span>Categories</span>
+        </Link>
+
+        <a
+          href={chatTarget}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mx-auto flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-semibold text-slate-600 transition-all duration-150 active:scale-95"
+        >
+          <MessageCircle className="h-5 w-5" />
+          <span>Chat</span>
+        </a>
+
+        <Link
+          href={customer ? "/account" : "/login"}
+          className={`mx-auto flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-semibold transition-all duration-150 active:scale-95 ${
+            pathname.startsWith("/account") || pathname === "/login"
+              ? "bg-[#F05C4F]/10 text-[#F05C4F]"
+              : "text-slate-600"
+          }`}
+        >
+          <User className="h-5 w-5" />
+          <span>Account</span>
+        </Link>
+      </nav>
+    </>
+  );
+}

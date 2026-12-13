@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" fill="none">
+  <rect width="640" height="220" rx="16" fill="#FEF2F2"/>
+  <circle cx="540" cy="110" r="110" fill="#F05C4F" fill-opacity="0.12"/>
+  <text x="36" y="68" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#F05C4F">FAST HOME DELIVERY</text>
+  <text x="36" y="110" font-family="system-ui, sans-serif" font-size="28" font-weight="800" fill="#0F172A">Inside Dhaka Only ৳80</text>
+  <text x="36" y="144" font-family="system-ui, sans-serif" font-size="16" font-weight="500" fill="#475569">Same-day dispatch &amp; easy Cash on Delivery</text>
+  <rect x="36" y="164" width="136" height="36" rx="6" fill="#F05C4F"/>
+  <text x="104" y="187" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">ORDER NOW</text>
+</svg>
