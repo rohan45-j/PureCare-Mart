@@ -18,6 +18,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23",
     "@prisma/client": "^6.19.0",
     "bcryptjs": "^3.0.2",
     "lucide-react": "^0.511.0",

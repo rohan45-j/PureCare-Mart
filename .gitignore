@@ -21,3 +21,4 @@ Thumbs.db
 
 # Testing
 coverage/
+.neon
