@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export function middleware(request: NextRequest) {
+/**
+ * Next.js 16 renamed the `middleware` file convention to `proxy`.
+ * This runs before every matched request to guard admin/account routes and
+ * attach baseline security headers.
+ */
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/admin") && pathname !== "/admin/login") {

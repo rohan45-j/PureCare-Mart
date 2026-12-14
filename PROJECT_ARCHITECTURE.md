@@ -47,7 +47,7 @@ diaperbazar-clone/
 ├── public/
 │   └── fonts/                        # Satoshi font files & fallback static assets
 ├── src/
-│   ├── middleware.ts                 # Edge route protection (/admin/*, /account/*), security headers
+│   ├── proxy.ts                      # Edge route protection (/admin/*, /account/*), security headers (Next 16 "proxy" convention)
 │   ├── app/
 │   │   ├── layout.tsx                # Root font loading (Satoshi), global CSS variables, toast provider
 │   │   ├── globals.css               # Tailwind directives + theme design tokens

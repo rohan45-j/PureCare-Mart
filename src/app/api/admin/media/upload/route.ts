@@ -87,6 +87,19 @@ export async function POST(request: Request) {
     }
 
     // Local disk storage under public/uploads/<folder>/
+    // Serverless hosts (Vercel / Netlify) ship a read-only filesystem, so
+    // writing here can never work in production. Fail with a clear message
+    // instead of a cryptic EROFS error.
+    if (
+      process.env.VERCEL ||
+      process.env.NETLIFY ||
+      process.env.AWS_LAMBDA_FUNCTION_NAME
+    ) {
+      throw new BadRequestError(
+        "Local image storage is unavailable on serverless hosting. Set MEDIA_PROVIDER=cloudinary with CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET (see docs/DEPLOYMENT-GUIDE.md)."
+      );
+    }
+
     const filename = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
     const targetDir = path.join(process.cwd(), "public", "uploads", folder);
     await fs.mkdir(targetDir, { recursive: true });
