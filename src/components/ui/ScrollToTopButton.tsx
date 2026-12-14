@@ -6,9 +6,11 @@ import { ArrowUp } from "lucide-react";
 export function ScrollToTopButton({
   containerRef,
   bottomOffsetClass = "bottom-6 right-5",
+  forceHidden = false,
 }: {
   containerRef?: React.RefObject<HTMLElement | null>;
   bottomOffsetClass?: string;
+  forceHidden?: boolean;
 }) {
   const [visible, setVisible] = useState(false);
 
@@ -44,7 +46,7 @@ export function ScrollToTopButton({
       aria-label="Scroll to top"
       title="Back to top"
       className={`fixed z-40 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-slate-900/90 text-white shadow-lg backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:bg-[#F05C4F] hover:shadow-xl active:scale-95 sm:h-11 sm:w-11 ${bottomOffsetClass} ${
-        visible
+        visible && !forceHidden
           ? "pointer-events-auto translate-y-0 opacity-100"
           : "pointer-events-none translate-y-4 opacity-0"
       }`}

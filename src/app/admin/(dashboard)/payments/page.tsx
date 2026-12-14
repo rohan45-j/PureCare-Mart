@@ -101,7 +101,11 @@ export default function AdminPaymentsPage() {
           Payments &amp; Gateways
         </h1>
         <p className="text-xs text-slate-500">
-          Configure COD &amp; bKash gateway modes (API credentials remain in server env vars; no card data stored)
+          API credentials stay in server env vars (no card data stored). While
+          the mode is <b>Test / Sandbox</b>, providers without credentials use
+          the built-in simulator (<code>/payment/sandbox</code>) so checkout
+          keeps working without charging anyone. See{" "}
+          <code>docs/PAYMENT-GATEWAY-INTEGRATION.md</code> to go live.
         </p>
       </div>
 

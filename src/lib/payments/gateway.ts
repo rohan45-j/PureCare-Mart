@@ -1,5 +1,11 @@
 import { PaymentMethod } from "@prisma/client";
 import { BadRequestError } from "@/lib/utils/errors";
+import {
+  getPaymentMode,
+  hasProviderCredentials,
+  type PaymentMode,
+  type SandboxProvider,
+} from "@/lib/payments/mode";
 
 export interface PaymentInitiateInput {
   orderNumber: string;
@@ -373,7 +379,80 @@ class NagadGatewayAdapter implements PaymentGatewayAdapter {
   }
 }
 
-export function getPaymentGateway(method: PaymentMethod): PaymentGatewayAdapter {
+/**
+ * Local stand-in for a hosted checkout page.
+ *
+ * Active when PAYMENT_MODE=sandbox and the provider has no API credentials.
+ * It keeps the full flow testable: order placed -> redirect to /payment/sandbox
+ * -> callback -> payment marked PAID. No real money ever moves.
+ *
+ * Remove nothing here when going live: add credentials and the real adapter
+ * takes over automatically.
+ */
+class SandboxGatewayAdapter implements PaymentGatewayAdapter {
+  constructor(
+    private readonly provider: SandboxProvider,
+    private readonly mode: PaymentMode
+  ) {}
+
+  async initiate(input: PaymentInitiateInput): Promise<PaymentInitiateResult> {
+    if (this.mode !== "sandbox") {
+      throw new BadRequestError(
+        `${this.provider} credentials are not configured on the server`
+      );
+    }
+
+    const params = new URLSearchParams({
+      orderNumber: input.orderNumber,
+      provider: this.provider,
+      amount: input.amount.toFixed(2),
+    });
+
+    return {
+      provider: this.provider as unknown as PaymentMethod,
+      redirectUrl: `/payment/sandbox?${params.toString()}`,
+      providerPaymentId: `sandbox_${this.provider}_${input.orderNumber}`,
+      rawPayload: {
+        mode: "SANDBOX_SIMULATOR",
+        provider: this.provider,
+        orderNumber: input.orderNumber,
+      },
+    };
+  }
+
+  async verify(input: PaymentVerifyInput): Promise<PaymentVerifyResult> {
+    // Belt and braces: a simulated payment must never verify in live mode.
+    if (this.mode !== "sandbox") return { verified: false };
+
+    const providedId = input.providerPaymentId ?? "";
+    if (providedId && !providedId.startsWith("sandbox_")) {
+      return { verified: false };
+    }
+
+    return {
+      verified: true,
+      providerTrxId: providedId || `sandbox_trx_${Date.now()}`,
+      rawPayload: {
+        mode: "SANDBOX_SIMULATOR",
+        verifiedAt: new Date().toISOString(),
+      },
+    };
+  }
+}
+
+export function getPaymentGateway(
+  method: PaymentMethod,
+  mode: PaymentMode = getPaymentMode()
+): PaymentGatewayAdapter {
+  if (method !== PaymentMethod.COD && mode === "sandbox") {
+    if (!hasProviderCredentials(method)) {
+      return new SandboxGatewayAdapter(
+        method as unknown as SandboxProvider,
+        mode
+      );
+    }
+  }
+
   switch (method) {
     case PaymentMethod.COD:
       return new CodGatewayAdapter();

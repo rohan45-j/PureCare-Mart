@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Grid, Home, MessageCircle, User } from "lucide-react";
@@ -17,6 +17,20 @@ export function MobileBottomNavAndChat({
   const pathname = usePathname();
   const { customer } = useStorefront();
 
+  // Hide floating widgets when the footer is in view so they never overlap it.
+  const [footerVisible, setFooterVisible] = useState(false);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const footer = document.querySelector("footer");
+    if (!footer) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setFooterVisible(entry.isIntersecting),
+      { threshold: 0 }
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+
   const chatTarget = whatsappNumber
     ? `https://wa.me/${whatsappNumber.replace(/[^0-9+]/g, "")}`
     : `tel:${supportPhone}`;
@@ -24,7 +38,10 @@ export function MobileBottomNavAndChat({
   return (
     <>
       {/* Global Back-to-Top Arrow */}
-      <ScrollToTopButton bottomOffsetClass="bottom-[72px] right-4 md:bottom-[82px] md:right-5" />
+      <ScrollToTopButton
+        forceHidden={footerVisible}
+        bottomOffsetClass="bottom-[72px] right-4 md:bottom-[82px] md:right-5"
+      />
 
       {/* Desktop/Tablet Floating Support FAB */}
       <a
@@ -32,7 +49,11 @@ export function MobileBottomNavAndChat({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Customer support chat"
-        className="fixed bottom-6 right-5 z-40 hidden h-12 w-12 items-center justify-center rounded-full bg-[#F05C4F] text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-xl active:scale-95 md:flex"
+        className={`fixed bottom-6 right-5 z-40 hidden h-12 w-12 items-center justify-center rounded-full bg-[#F05C4F] text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-xl active:scale-95 md:flex ${
+          footerVisible
+            ? "pointer-events-none translate-y-3 opacity-0"
+            : "pointer-events-auto translate-y-0 opacity-100"
+        }`}
       >
         <MessageCircle className="h-6 w-6" />
       </a>

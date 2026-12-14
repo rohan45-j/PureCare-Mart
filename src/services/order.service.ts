@@ -12,6 +12,7 @@ import {
   sendPaymentConfirmationEmail,
 } from "@/lib/email/mailer";
 import { getPaymentGateway } from "@/lib/payments/gateway";
+import { getEffectivePaymentMode } from "./payment-config.service";
 import {
   BadRequestError,
   ConflictError,
@@ -398,7 +399,8 @@ export async function placeOrder(params: {
     null;
 
   if (params.paymentMethod !== PaymentMethod.COD) {
-    const gateway = getPaymentGateway(params.paymentMethod);
+    const mode = await getEffectivePaymentMode();
+    const gateway = getPaymentGateway(params.paymentMethod, mode);
     const initiated = await gateway.initiate({
       orderNumber: order.orderNumber,
       amount: quote.totals.totalAmount,
@@ -573,7 +575,7 @@ export async function verifyAndSettleGatewayPayment(params: {
     return { ok: true as const, alreadyPaid: true, orderNumber: order.orderNumber };
   }
 
-  const gateway = getPaymentGateway(params.provider);
+  const gateway = getPaymentGateway(params.provider, await getEffectivePaymentMode());
   const verification = await gateway.verify({
     providerPaymentId: params.providerPaymentId ?? payment.providerPaymentId,
     validationId: params.validationId,

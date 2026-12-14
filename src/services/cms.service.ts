@@ -2,7 +2,8 @@ import { unstable_cache } from "next/cache";
 import { BannerPlacement, MenuLocation, OrderStatus } from "@prisma/client";
 import { CACHE_TAGS } from "@/lib/cache/storefront-cache";
 import { prisma } from "@/lib/db/prisma";
-
+import { simulatedProviders } from "@/lib/payments/mode";
+import { getEffectivePaymentMode } from "./payment-config.service";
 async function fetchPublicStoreBootstrapUncached() {
   const [settings, menus, shippingZones] = await Promise.all([
     prisma.storeSetting.findUnique({ where: { id: "default" } }),
@@ -35,7 +36,19 @@ async function fetchPublicStoreBootstrapUncached() {
     mobileDrawer: menus.filter((m) => m.location === MenuLocation.MOBILE_DRAWER),
   };
 
-  return { settings, menus: groupedMenus, shippingZones };
+  const paymentMode = await getEffectivePaymentMode();
+
+  return {
+    settings,
+    menus: groupedMenus,
+    shippingZones,
+    // Tells the checkout UI whether online payments are simulated (no real
+    // charge) or live, and which providers still run on the local simulator.
+    payment: {
+      mode: paymentMode,
+      simulatedProviders: simulatedProviders(paymentMode),
+    },
+  };
 }
 
 const getCachedStoreBootstrap = unstable_cache(
