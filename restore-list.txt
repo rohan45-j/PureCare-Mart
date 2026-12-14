@@ -1,0 +1,248 @@
+;
+; Archive created at 2026-12-14 23:16:53
+;     dbname: diaperbazar_clone
+;     TOC Entries: 237
+;     Compression: gzip
+;     Dump Version: 1.16-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 18.6
+;     Dumped by pg_dump version: 18.6
+;
+;
+; Selected TOC Entries:
+;
+916; 1247 17218 TYPE public BannerPlacement postgres
+895; 1247 17146 TYPE public CustomerStatus postgres
+907; 1247 17192 TYPE public DiscountType postgres
+910; 1247 17198 TYPE public InventoryTransactionType postgres
+919; 1247 17224 TYPE public MenuLocation postgres
+922; 1247 17234 TYPE public NotificationType postgres
+898; 1247 17152 TYPE public OrderStatus postgres
+901; 1247 17168 TYPE public PaymentMethod postgres
+904; 1247 17178 TYPE public PaymentStatus postgres
+913; 1247 17210 TYPE public ReviewStatus postgres
+892; 1247 17141 TYPE public SessionScope postgres
+219; 1259 17126 TABLE public _prisma_migrations postgres
+226; 1259 17323 TABLE public admin_users postgres
+253; 1259 17843 TABLE public audit_logs postgres
+246; 1259 17691 TABLE public banners postgres
+230; 1259 17394 TABLE public brands postgres
+240; 1259 17573 TABLE public cart_items postgres
+239; 1259 17562 TABLE public carts postgres
+229; 1259 17375 TABLE public categories postgres
+255; 1259 17868 TABLE public contact_inquiries postgres
+238; 1259 17544 TABLE public coupons postgres
+228; 1259 17354 TABLE public customer_addresses postgres
+227; 1259 17339 TABLE public customers postgres
+248; 1259 17731 TABLE public homepage_section_products postgres
+247; 1259 17710 TABLE public homepage_sections postgres
+234; 1259 17473 TABLE public inventories postgres
+235; 1259 17489 TABLE public inventory_transactions postgres
+249; 1259 17742 TABLE public navigation_menus postgres
+256; 1259 17884 TABLE public newsletter_subscribers postgres
+251; 1259 17778 TABLE public notifications postgres
+242; 1259 17623 TABLE public order_items postgres
+243; 1259 17641 TABLE public order_status_history postgres
+241; 1259 17590 TABLE public orders postgres
+250; 1259 17762 TABLE public pages postgres
+221; 1259 17259 TABLE public password_reset_tokens postgres
+244; 1259 17653 TABLE public payments postgres
+224; 1259 17301 TABLE public permissions postgres
+232; 1259 17437 TABLE public product_images postgres
+233; 1259 17453 TABLE public product_variants postgres
+231; 1259 17413 TABLE public products postgres
+245; 1259 17672 TABLE public reviews postgres
+225; 1259 17314 TABLE public role_permissions postgres
+223; 1259 17286 TABLE public roles postgres
+237; 1259 17523 TABLE public shipping_methods postgres
+236; 1259 17504 TABLE public shipping_zones postgres
+252; 1259 17793 TABLE public store_settings postgres
+222; 1259 17272 TABLE public user_sessions postgres
+220; 1259 17245 TABLE public users postgres
+254; 1259 17856 TABLE public wishlist_items postgres
+;5380; 0 17126 TABLE DATA public _prisma_migrations postgres
+5387; 0 17323 TABLE DATA public admin_users postgres
+5414; 0 17843 TABLE DATA public audit_logs postgres
+5407; 0 17691 TABLE DATA public banners postgres
+5391; 0 17394 TABLE DATA public brands postgres
+5401; 0 17573 TABLE DATA public cart_items postgres
+5400; 0 17562 TABLE DATA public carts postgres
+5390; 0 17375 TABLE DATA public categories postgres
+5416; 0 17868 TABLE DATA public contact_inquiries postgres
+5399; 0 17544 TABLE DATA public coupons postgres
+5389; 0 17354 TABLE DATA public customer_addresses postgres
+5388; 0 17339 TABLE DATA public customers postgres
+5409; 0 17731 TABLE DATA public homepage_section_products postgres
+5408; 0 17710 TABLE DATA public homepage_sections postgres
+5395; 0 17473 TABLE DATA public inventories postgres
+5396; 0 17489 TABLE DATA public inventory_transactions postgres
+5410; 0 17742 TABLE DATA public navigation_menus postgres
+5417; 0 17884 TABLE DATA public newsletter_subscribers postgres
+5412; 0 17778 TABLE DATA public notifications postgres
+5403; 0 17623 TABLE DATA public order_items postgres
+5404; 0 17641 TABLE DATA public order_status_history postgres
+5402; 0 17590 TABLE DATA public orders postgres
+5411; 0 17762 TABLE DATA public pages postgres
+5382; 0 17259 TABLE DATA public password_reset_tokens postgres
+5405; 0 17653 TABLE DATA public payments postgres
+5385; 0 17301 TABLE DATA public permissions postgres
+5393; 0 17437 TABLE DATA public product_images postgres
+5394; 0 17453 TABLE DATA public product_variants postgres
+5392; 0 17413 TABLE DATA public products postgres
+5406; 0 17672 TABLE DATA public reviews postgres
+5386; 0 17314 TABLE DATA public role_permissions postgres
+5384; 0 17286 TABLE DATA public roles postgres
+5398; 0 17523 TABLE DATA public shipping_methods postgres
+5397; 0 17504 TABLE DATA public shipping_zones postgres
+5413; 0 17793 TABLE DATA public store_settings postgres
+5383; 0 17272 TABLE DATA public user_sessions postgres
+5381; 0 17245 TABLE DATA public users postgres
+5415; 0 17856 TABLE DATA public wishlist_items postgres
+5050; 2606 17139 CONSTRAINT public _prisma_migrations _prisma_migrations_pkey postgres
+5076; 2606 17338 CONSTRAINT public admin_users admin_users_pkey postgres
+5182; 2606 17855 CONSTRAINT public audit_logs audit_logs_pkey postgres
+5159; 2606 17709 CONSTRAINT public banners banners_pkey postgres
+5095; 2606 17412 CONSTRAINT public brands brands_pkey postgres
+5136; 2606 17589 CONSTRAINT public cart_items cart_items_pkey postgres
+5133; 2606 17572 CONSTRAINT public carts carts_pkey postgres
+5091; 2606 17393 CONSTRAINT public categories categories_pkey postgres
+5187; 2606 17883 CONSTRAINT public contact_inquiries contact_inquiries_pkey postgres
+5129; 2606 17561 CONSTRAINT public coupons coupons_pkey postgres
+5087; 2606 17374 CONSTRAINT public customer_addresses customer_addresses_pkey postgres
+5082; 2606 17353 CONSTRAINT public customers customers_pkey postgres
+5166; 2606 17741 CONSTRAINT public homepage_section_products homepage_section_products_pkey postgres
+5163; 2606 17730 CONSTRAINT public homepage_sections homepage_sections_pkey postgres
+5111; 2606 17488 CONSTRAINT public inventories inventories_pkey postgres
+5116; 2606 17503 CONSTRAINT public inventory_transactions inventory_transactions_pkey postgres
+5169; 2606 17761 CONSTRAINT public navigation_menus navigation_menus_pkey postgres
+5191; 2606 17896 CONSTRAINT public newsletter_subscribers newsletter_subscribers_pkey postgres
+5176; 2606 17792 CONSTRAINT public notifications notifications_pkey postgres
+5145; 2606 17640 CONSTRAINT public order_items order_items_pkey postgres
+5148; 2606 17652 CONSTRAINT public order_status_history order_status_history_pkey postgres
+5142; 2606 17622 CONSTRAINT public orders orders_pkey postgres
+5172; 2606 17777 CONSTRAINT public pages pages_pkey postgres
+5057; 2606 17271 CONSTRAINT public password_reset_tokens password_reset_tokens_pkey postgres
+5152; 2606 17671 CONSTRAINT public payments payments_pkey postgres
+5072; 2606 17313 CONSTRAINT public permissions permissions_pkey postgres
+5104; 2606 17452 CONSTRAINT public product_images product_images_pkey postgres
+5107; 2606 17472 CONSTRAINT public product_variants product_variants_pkey postgres
+5101; 2606 17436 CONSTRAINT public products products_pkey postgres
+5156; 2606 17690 CONSTRAINT public reviews reviews_pkey postgres
+5074; 2606 17322 CONSTRAINT public role_permissions role_permissions_pkey postgres
+5067; 2606 17300 CONSTRAINT public roles roles_pkey postgres
+5124; 2606 17543 CONSTRAINT public shipping_methods shipping_methods_pkey postgres
+5121; 2606 17522 CONSTRAINT public shipping_zones shipping_zones_pkey postgres
+5178; 2606 17842 CONSTRAINT public store_settings store_settings_pkey postgres
+5062; 2606 17285 CONSTRAINT public user_sessions user_sessions_pkey postgres
+5055; 2606 17258 CONSTRAINT public users users_pkey postgres
+5185; 2606 17867 CONSTRAINT public wishlist_items wishlist_items_pkey postgres
+5077; 1259 17910 INDEX public admin_users_roleId_isActive_idx postgres
+5078; 1259 17909 INDEX public admin_users_userId_key postgres
+5179; 1259 17960 INDEX public audit_logs_createdAt_idx postgres
+5180; 1259 17959 INDEX public audit_logs_entityType_entityId_idx postgres
+5160; 1259 17952 INDEX public banners_placement_isActive_sortOrder_idx postgres
+5093; 1259 17920 INDEX public brands_isActive_sortOrder_idx postgres
+5096; 1259 17919 INDEX public brands_slug_key postgres
+5134; 1259 17940 INDEX public cart_items_cartId_variantId_key postgres
+5130; 1259 17939 INDEX public carts_customerId_idx postgres
+5131; 1259 17938 INDEX public carts_guestToken_key postgres
+5088; 1259 17918 INDEX public categories_isActive_isFeatured_idx postgres
+5089; 1259 17917 INDEX public categories_parentId_sortOrder_idx postgres
+5092; 1259 17916 INDEX public categories_slug_key postgres
+5188; 1259 17962 INDEX public contact_inquiries_status_createdAt_idx postgres
+5126; 1259 17937 INDEX public coupons_code_isActive_idx postgres
+5127; 1259 17936 INDEX public coupons_code_key postgres
+5085; 1259 17915 INDEX public customer_addresses_customerId_isDefault_idx postgres
+5079; 1259 17912 INDEX public customers_email_key postgres
+5080; 1259 17913 INDEX public customers_phone_key postgres
+5083; 1259 17914 INDEX public customers_status_createdAt_idx postgres
+5084; 1259 17911 INDEX public customers_userId_key postgres
+5161; 1259 17954 INDEX public homepage_sections_isActive_sortOrder_idx postgres
+5164; 1259 17953 INDEX public homepage_sections_slug_key postgres
+5112; 1259 17929 INDEX public inventories_quantityOnHand_idx postgres
+5113; 1259 17928 INDEX public inventories_variantId_key postgres
+5114; 1259 17930 INDEX public inventory_transactions_inventoryId_createdAt_idx postgres
+5117; 1259 17931 INDEX public inventory_transactions_variantId_createdAt_idx postgres
+5167; 1259 17955 INDEX public navigation_menus_location_isActive_sortOrder_idx postgres
+5189; 1259 17963 INDEX public newsletter_subscribers_email_key postgres
+5174; 1259 17958 INDEX public notifications_isRead_createdAt_idx postgres
+5143; 1259 17945 INDEX public order_items_orderId_idx postgres
+5146; 1259 17946 INDEX public order_status_history_orderId_createdAt_idx postgres
+5137; 1259 17942 INDEX public orders_customerId_createdAt_idx postgres
+5138; 1259 17944 INDEX public orders_customerPhone_idx postgres
+5139; 1259 17941 INDEX public orders_orderNumber_key postgres
+5140; 1259 17943 INDEX public orders_orderStatus_createdAt_idx postgres
+5170; 1259 17957 INDEX public pages_isPublished_idx postgres
+5173; 1259 17956 INDEX public pages_slug_key postgres
+5058; 1259 17900 INDEX public password_reset_tokens_tokenHash_key postgres
+5059; 1259 17901 INDEX public password_reset_tokens_userId_idx postgres
+5149; 1259 17948 INDEX public payments_idempotencyKey_key postgres
+5150; 1259 17949 INDEX public payments_orderId_idx postgres
+5153; 1259 17947 INDEX public payments_providerTrxId_key postgres
+5154; 1259 17950 INDEX public payments_status_createdAt_idx postgres
+5069; 1259 17907 INDEX public permissions_key_key postgres
+5070; 1259 17908 INDEX public permissions_module_idx postgres
+5105; 1259 17925 INDEX public product_images_productId_sortOrder_idx postgres
+5108; 1259 17927 INDEX public product_variants_productId_isActive_idx postgres
+5109; 1259 17926 INDEX public product_variants_sku_key postgres
+5097; 1259 17923 INDEX public products_brandId_isActive_idx postgres
+5098; 1259 17922 INDEX public products_categoryId_isActive_idx postgres
+5099; 1259 17924 INDEX public products_isActive_createdAt_idx postgres
+5102; 1259 17921 INDEX public products_slug_key postgres
+5157; 1259 17951 INDEX public reviews_productId_status_idx postgres
+5065; 1259 17905 INDEX public roles_name_key postgres
+5068; 1259 17906 INDEX public roles_slug_key postgres
+5122; 1259 17934 INDEX public shipping_methods_code_key postgres
+5125; 1259 17935 INDEX public shipping_methods_shippingZoneId_isActive_idx postgres
+5118; 1259 17932 INDEX public shipping_zones_code_key postgres
+5119; 1259 17933 INDEX public shipping_zones_isActive_sortOrder_idx postgres
+5060; 1259 17904 INDEX public user_sessions_expiresAt_idx postgres
+5063; 1259 17902 INDEX public user_sessions_tokenHash_key postgres
+5064; 1259 17903 INDEX public user_sessions_userId_scope_idx postgres
+5051; 1259 17897 INDEX public users_email_key postgres
+5052; 1259 17899 INDEX public users_isActive_idx postgres
+5053; 1259 17898 INDEX public users_phone_key postgres
+5183; 1259 17961 INDEX public wishlist_items_customerId_productId_key postgres
+5196; 2606 17989 FK CONSTRAINT public admin_users admin_users_roleId_fkey postgres
+5197; 2606 17984 FK CONSTRAINT public admin_users admin_users_userId_fkey postgres
+5230; 2606 18154 FK CONSTRAINT public audit_logs audit_logs_actorAdminId_fkey postgres
+5211; 2606 18059 FK CONSTRAINT public cart_items cart_items_cartId_fkey postgres
+5212; 2606 18064 FK CONSTRAINT public cart_items cart_items_variantId_fkey postgres
+5210; 2606 18054 FK CONSTRAINT public carts carts_customerId_fkey postgres
+5200; 2606 18004 FK CONSTRAINT public categories categories_parentId_fkey postgres
+5199; 2606 17999 FK CONSTRAINT public customer_addresses customer_addresses_customerId_fkey postgres
+5198; 2606 17994 FK CONSTRAINT public customers customers_userId_fkey postgres
+5225; 2606 18134 FK CONSTRAINT public homepage_section_products homepage_section_products_productId_fkey postgres
+5226; 2606 18129 FK CONSTRAINT public homepage_section_products homepage_section_products_sectionId_fkey postgres
+5205; 2606 18029 FK CONSTRAINT public inventories inventories_variantId_fkey postgres
+5206; 2606 18044 FK CONSTRAINT public inventory_transactions inventory_transactions_actorAdminId_fkey postgres
+5207; 2606 18034 FK CONSTRAINT public inventory_transactions inventory_transactions_inventoryId_fkey postgres
+5208; 2606 18039 FK CONSTRAINT public inventory_transactions inventory_transactions_variantId_fkey postgres
+5227; 2606 18139 FK CONSTRAINT public navigation_menus navigation_menus_parentId_fkey postgres
+5229; 2606 18149 FK CONSTRAINT public notifications notifications_recipientRoleId_fkey postgres
+5217; 2606 18089 FK CONSTRAINT public order_items order_items_orderId_fkey postgres
+5218; 2606 18094 FK CONSTRAINT public order_items order_items_productId_fkey postgres
+5219; 2606 18099 FK CONSTRAINT public order_items order_items_variantId_fkey postgres
+5220; 2606 18109 FK CONSTRAINT public order_status_history order_status_history_changedByAdminId_fkey postgres
+5221; 2606 18104 FK CONSTRAINT public order_status_history order_status_history_orderId_fkey postgres
+5213; 2606 18084 FK CONSTRAINT public orders orders_couponId_fkey postgres
+5214; 2606 18069 FK CONSTRAINT public orders orders_customerId_fkey postgres
+5215; 2606 18079 FK CONSTRAINT public orders orders_shippingMethodId_fkey postgres
+5216; 2606 18074 FK CONSTRAINT public orders orders_shippingZoneId_fkey postgres
+5228; 2606 18144 FK CONSTRAINT public pages pages_updatedByAdminId_fkey postgres
+5192; 2606 17964 FK CONSTRAINT public password_reset_tokens password_reset_tokens_userId_fkey postgres
+5222; 2606 18114 FK CONSTRAINT public payments payments_orderId_fkey postgres
+5203; 2606 18019 FK CONSTRAINT public product_images product_images_productId_fkey postgres
+5204; 2606 18024 FK CONSTRAINT public product_variants product_variants_productId_fkey postgres
+5201; 2606 18014 FK CONSTRAINT public products products_brandId_fkey postgres
+5202; 2606 18009 FK CONSTRAINT public products products_categoryId_fkey postgres
+5223; 2606 18124 FK CONSTRAINT public reviews reviews_customerId_fkey postgres
+5224; 2606 18119 FK CONSTRAINT public reviews reviews_productId_fkey postgres
+5194; 2606 17979 FK CONSTRAINT public role_permissions role_permissions_permissionId_fkey postgres
+5195; 2606 17974 FK CONSTRAINT public role_permissions role_permissions_roleId_fkey postgres
+5209; 2606 18049 FK CONSTRAINT public shipping_methods shipping_methods_shippingZoneId_fkey postgres
+5193; 2606 17969 FK CONSTRAINT public user_sessions user_sessions_userId_fkey postgres
+5231; 2606 18159 FK CONSTRAINT public wishlist_items wishlist_items_customerId_fkey postgres
+5232; 2606 18164 FK CONSTRAINT public wishlist_items wishlist_items_productId_fkey postgres
