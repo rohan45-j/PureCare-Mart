@@ -1,0 +1,1 @@
+SELECT COUNT(*) AS orphan_sessions FROM user_sessions s LEFT JOIN users u ON s."userId" = u.id WHERE u.id IS NULL;

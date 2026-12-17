@@ -1,0 +1,1 @@
+SELECT id, title, placement, "sortOrder", "desktopImageUrl" FROM public.banners ORDER BY placement, "sortOrder";

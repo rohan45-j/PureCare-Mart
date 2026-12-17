@@ -1,0 +1,1 @@
+SELECT id, title, "desktopImageUrl", "mobileImageUrl" FROM public.banners WHERE placement = 'HERO' ORDER BY "sortOrder";

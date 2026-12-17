@@ -1,0 +1,1 @@
+UPDATE public.banners SET "desktopImageUrl" = '/api/uploads/banners/1797274978909-bd7fedc5f80c.webp', "updatedAt" = NOW() WHERE id = 'cmxhapre10031ekr89a14pwoo';
