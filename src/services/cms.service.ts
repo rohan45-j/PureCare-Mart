@@ -38,8 +38,16 @@ async function fetchPublicStoreBootstrapUncached() {
 
   const paymentMode = await getEffectivePaymentMode();
 
+  const safeSettings = settings
+    ? {
+        ...settings,
+        paymentConfig: undefined,
+        emailConfig: undefined,
+      }
+    : null;
+
   return {
-    settings,
+    settings: safeSettings,
     menus: groupedMenus,
     shippingZones,
     // Tells the checkout UI whether online payments are simulated (no real

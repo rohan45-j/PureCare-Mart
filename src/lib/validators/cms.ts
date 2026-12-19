@@ -57,6 +57,17 @@ export const cardThemeSchema = z.object({
   offerBadgeColor: hexColorSchema.optional(),
 });
 
+export const emailConfigSchema = z.object({
+  provider: z.enum(["smtp", "resend", "console"]).default("console"),
+  fromName: z.string().trim().max(120).optional().default(""),
+  fromEmail: z.string().trim().email().optional().or(z.literal("")),
+  smtpHost: z.string().trim().max(200).optional().default(""),
+  smtpPort: z.coerce.number().int().min(1).max(65535).optional().default(587),
+  smtpSecure: z.boolean().optional().default(false),
+  smtpUser: z.string().trim().max(200).optional().default(""),
+  smtpPass: z.string().max(300).optional(),
+});
+
 export const storeSettingUpdateSchema = z.object({
   storeName: z.string().trim().min(2).max(120).optional(),
   tagline: z.string().trim().max(255).optional(),
@@ -87,6 +98,7 @@ export const storeSettingUpdateSchema = z.object({
   seoDescription: z.string().trim().max(500).optional().nullable(),
   socialLinks: z.record(z.string()).optional().nullable(),
   paymentConfig: z.record(z.unknown()).optional().nullable(),
+  emailConfig: emailConfigSchema.optional().nullable(),
   homepageConfig: z.record(z.unknown()).optional().nullable(),
   cardTheme: cardThemeSchema.optional().nullable(),
 });

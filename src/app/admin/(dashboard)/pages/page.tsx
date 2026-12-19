@@ -4,6 +4,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Edit2, Plus, Trash2 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import {
+  AdminTablePagination,
+  useClientPagination,
+} from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface PageDto {
@@ -29,6 +33,15 @@ export default function AdminPagesCmsPage() {
   const [slug, setSlug] = useState("");
   const [contentHtml, setContentHtml] = useState("");
   const [isPublished, setIsPublished] = useState(true);
+  const {
+    page,
+    limit,
+    total,
+    totalPages,
+    paginatedItems: visiblePages,
+    setPage,
+    setLimit,
+  } = useClientPagination(pages, 25);
 
   const load = useCallback(async () => {
     if (!canRead) return;
@@ -166,7 +179,7 @@ export default function AdminPagesCmsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {pages.map((p) => (
+                {visiblePages.map((p) => (
                   <tr key={p.id}>
                     <td className="px-4 py-3 font-bold text-slate-900">
                       {p.title}
@@ -217,6 +230,15 @@ export default function AdminPagesCmsPage() {
               </table>
             </div>
           )}
+          <AdminTablePagination
+            page={page}
+            limit={limit}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+            itemLabel="pages"
+          />
         </div>
       </div>
     </div>

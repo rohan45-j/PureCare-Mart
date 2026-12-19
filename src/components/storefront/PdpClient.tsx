@@ -163,7 +163,7 @@ export function PdpClient({
   async function handleBuyNow() {
     if (!variant || stock <= 0) return;
     setBusy(true);
-    const ok = await addToCart(variant.id, qty);
+    const ok = await addToCart(variant.id, qty, { openDrawer: false });
     setBusy(false);
     if (ok) router.push("/checkout");
   }

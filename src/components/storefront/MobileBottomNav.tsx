@@ -35,6 +35,8 @@ export function MobileBottomNavAndChat({
     ? `https://wa.me/${whatsappNumber.replace(/[^0-9+]/g, "")}`
     : `tel:${supportPhone}`;
 
+  const isCheckout = pathname === "/checkout";
+
   return (
     <>
       {/* Global Back-to-Top Arrow */}
@@ -58,11 +60,12 @@ export function MobileBottomNavAndChat({
         <MessageCircle className="h-6 w-6" />
       </a>
 
-      {/* Mobile Fixed 4-Tab Bottom Navigation */}
-      <nav
-        aria-label="Mobile bottom navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-slate-200/90 bg-white/95 py-1.5 backdrop-blur-md shadow-[0_-4px_16px_rgba(15,23,42,0.06)] md:hidden"
-      >
+      {/* Mobile Fixed 4-Tab Bottom Navigation (hidden on checkout for sticky Confirm Order bar) */}
+      {!isCheckout && (
+        <nav
+          aria-label="Mobile bottom navigation"
+          className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-slate-200/90 bg-white/95 py-1.5 backdrop-blur-md shadow-[0_-4px_16px_rgba(15,23,42,0.06)] md:hidden"
+        >
         <Link
           href="/"
           className={`mx-auto flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-semibold transition-all duration-150 active:scale-95 ${
@@ -107,6 +110,7 @@ export function MobileBottomNavAndChat({
           <span>Account</span>
         </Link>
       </nav>
+      )}
     </>
   );
 }

@@ -5,6 +5,10 @@ import { Edit2, Plus, Trash2 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminImageUpload } from "@/components/admin/AdminImageUpload";
+import {
+  AdminTablePagination,
+  useClientPagination,
+} from "@/components/admin/AdminTablePagination";
 import { SearchableSelect } from "@/components/admin/SearchableSelect";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
@@ -39,6 +43,15 @@ export default function AdminCategoriesPage() {
   const [sortOrder, setSortOrder] = useState("0");
   const [isActive, setIsActive] = useState(true);
   const [isFeatured, setIsFeatured] = useState(true);
+  const {
+    page,
+    limit,
+    total,
+    totalPages,
+    paginatedItems: visibleCategories,
+    setPage,
+    setLimit,
+  } = useClientPagination(items, 25);
 
   const load = useCallback(async () => {
     if (!canRead) return;
@@ -252,7 +265,7 @@ export default function AdminCategoriesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {items.map((c) => (
+                  {visibleCategories.map((c) => (
                     <tr key={c.id}>
                       <td className="px-4 py-3 font-bold text-slate-900">
                         {c.parent ? `↳ ${c.name}` : c.name}
@@ -304,6 +317,15 @@ export default function AdminCategoriesPage() {
               </table>
             </div>
           )}
+          <AdminTablePagination
+            page={page}
+            limit={limit}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+            itemLabel="categories"
+          />
         </div>
       </div>
     </div>

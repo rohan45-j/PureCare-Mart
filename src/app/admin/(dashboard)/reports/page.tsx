@@ -5,6 +5,10 @@ import { Download } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { formatBdt } from "@/lib/utils/format";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import {
+  AdminTablePagination,
+  useClientPagination,
+} from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface ReportsResponse {
@@ -71,6 +75,16 @@ export default function AdminReportsPage() {
       : granularity === "yearly"
         ? report?.yearlySales ?? []
         : report?.dailySales ?? [];
+
+  const {
+    page,
+    limit,
+    total,
+    totalPages,
+    paginatedItems: visibleSeries,
+    setPage,
+    setLimit,
+  } = useClientPagination(series, 25);
 
   return (
     <div className="space-y-6">
@@ -150,7 +164,10 @@ export default function AdminReportsPage() {
                   <button
                     key={g}
                     type="button"
-                    onClick={() => setGranularity(g)}
+                    onClick={() => {
+                      setGranularity(g);
+                      setPage(1);
+                    }}
                     className={`rounded-md px-3 py-1 text-xs font-semibold capitalize ${
                       granularity === g
                         ? "bg-[#F05C4F] text-white"
@@ -178,7 +195,7 @@ export default function AdminReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {series.map((row) => (
+                    {visibleSeries.map((row) => (
                       <tr key={row.period}>
                         <td className="py-2 font-semibold">{row.period}</td>
                         <td className="py-2">{row.orders}</td>
@@ -189,6 +206,17 @@ export default function AdminReportsPage() {
                     ))}
                   </tbody>
                 </table>
+                <div className="mt-3 overflow-hidden rounded-lg border border-slate-200">
+                  <AdminTablePagination
+                    page={page}
+                    limit={limit}
+                    total={total}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
+                    onLimitChange={setLimit}
+                    itemLabel="periods"
+                  />
+                </div>
               </div>
             )}
           </div>

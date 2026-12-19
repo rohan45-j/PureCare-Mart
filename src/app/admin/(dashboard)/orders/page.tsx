@@ -5,6 +5,7 @@ import { Eye, Printer, Search, X } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { formatBdt } from "@/lib/utils/format";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface OrderDto {
@@ -63,6 +64,8 @@ export default function AdminOrdersPage() {
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+  const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
@@ -75,7 +78,10 @@ export default function AdminOrdersPage() {
     if (!canRead) return;
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: String(page), limit: "15" });
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
       if (q.trim()) params.set("q", q.trim());
       if (statusFilter) params.set("status", statusFilter);
 
@@ -85,12 +91,13 @@ export default function AdminOrdersPage() {
       const json = await res.json();
       if (res.ok && json.success) {
         setOrders(json.data ?? []);
+        setTotal(json.meta?.total ?? (json.data?.length ?? 0));
         setTotalPages(json.meta?.totalPages ?? 1);
       }
     } finally {
       setLoading(false);
     }
-  }, [canRead, page, q, statusFilter]);
+  }, [canRead, page, limit, q, statusFilter]);
 
   useEffect(() => {
     void load();
@@ -275,31 +282,17 @@ export default function AdminOrdersPage() {
             </table>
           </div>
         )}
-      </div>
 
-      {totalPages > 1 && (
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-            className="rounded border bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
-          >
-            Prev
-          </button>
-          <span className="px-2 py-1.5 text-xs font-bold">
-            {page} / {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded border bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
-          >
-            Next
-          </button>
-        </div>
-      )}
+        <AdminTablePagination
+          page={page}
+          limit={limit}
+          total={total}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          itemLabel="orders"
+        />
+      </div>
 
       {/* Order Detail & Invoice Modal */}
       {selected && (

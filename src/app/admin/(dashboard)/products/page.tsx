@@ -6,6 +6,7 @@ import { PERMISSIONS } from "@/lib/constants/permissions";
 import { formatBdt } from "@/lib/utils/format";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminImageUpload } from "@/components/admin/AdminImageUpload";
+import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { SearchableMultiSelect } from "@/components/admin/SearchableMultiSelect";
 import { SearchableSelect } from "@/components/admin/SearchableSelect";
 import { useAdmin } from "@/components/admin/AdminProviders";
@@ -18,6 +19,7 @@ interface VariantForm {
   colorName: string;
   regularPrice: string;
   salePrice: string;
+  weightGrams: string;
   stockQty: string;
   lowStockThreshold: string;
   isDefault: boolean;
@@ -33,6 +35,7 @@ interface ProductDto {
   brandId: string | null;
   baseRegularPrice: string | number;
   baseSalePrice: string | number;
+  weightGrams?: number;
   isActive: boolean;
   isFeatured: boolean;
   metaTitle: string | null;
@@ -48,6 +51,7 @@ interface ProductDto {
     colorName: string | null;
     regularPrice: string | number;
     salePrice: string | number;
+    weightGrams?: number | null;
     isDefault: boolean;
     inventory: { quantityOnHand: number; lowStockThreshold: number } | null;
   }>;
@@ -70,6 +74,8 @@ export default function AdminProductsPage() {
   const [q, setQ] = useState("");
   const [catFilter, setCatFilter] = useState("");
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+  const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
@@ -84,6 +90,8 @@ export default function AdminProductsPage() {
   const [brandId, setBrandId] = useState("");
   const [baseRegularPrice, setBaseRegularPrice] = useState("");
   const [baseSalePrice, setBaseSalePrice] = useState("");
+  const [weightValue, setWeightValue] = useState("0");
+  const [weightUnit, setWeightUnit] = useState<"g" | "kg">("g");
   const [isActive, setIsActive] = useState(true);
   const [isFeatured, setIsFeatured] = useState(false);
   const [metaTitle, setMetaTitle] = useState("");
@@ -99,6 +107,7 @@ export default function AdminProductsPage() {
       colorName: "",
       regularPrice: "",
       salePrice: "",
+      weightGrams: "",
       stockQty: "20",
       lowStockThreshold: "5",
       isDefault: true,
@@ -110,7 +119,10 @@ export default function AdminProductsPage() {
     if (!canRead) return;
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: String(page), limit: "15" });
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
       if (q.trim()) params.set("q", q.trim());
       if (catFilter) params.set("categoryId", catFilter);
       const res = await fetch(`/api/admin/products?${params.toString()}`, {
@@ -119,12 +131,13 @@ export default function AdminProductsPage() {
       const json = await res.json();
       if (res.ok && json.success) {
         setProducts(json.data ?? []);
+        setTotal(json.meta?.total ?? (json.data?.length ?? 0));
         setTotalPages(json.meta?.totalPages ?? 1);
       }
     } finally {
       setLoading(false);
     }
-  }, [canRead, page, q, catFilter]);
+  }, [canRead, page, limit, q, catFilter]);
 
   useEffect(() => {
     void loadProducts();
@@ -159,6 +172,8 @@ export default function AdminProductsPage() {
     setBrandId("");
     setBaseRegularPrice("");
     setBaseSalePrice("");
+    setWeightValue("0");
+    setWeightUnit("g");
     setIsActive(true);
     setIsFeatured(false);
     setMetaTitle("");
@@ -174,6 +189,7 @@ export default function AdminProductsPage() {
         colorName: "",
         regularPrice: "",
         salePrice: "",
+        weightGrams: "",
         stockQty: "20",
         lowStockThreshold: "5",
         isDefault: true,
@@ -199,6 +215,14 @@ export default function AdminProductsPage() {
     setBrandId(p.brandId ?? "");
     setBaseRegularPrice(String(p.baseRegularPrice));
     setBaseSalePrice(String(p.baseSalePrice));
+    const wg = p.weightGrams ?? 0;
+    if (wg >= 1000 && wg % 100 === 0) {
+      setWeightUnit("kg");
+      setWeightValue(String(wg / 1000));
+    } else {
+      setWeightUnit("g");
+      setWeightValue(String(wg));
+    }
     setIsActive(p.isActive);
     setIsFeatured(p.isFeatured);
     setMetaTitle(p.metaTitle ?? "");
@@ -217,6 +241,7 @@ export default function AdminProductsPage() {
         colorName: v.colorName ?? "",
         regularPrice: String(v.regularPrice),
         salePrice: String(v.salePrice),
+        weightGrams: v.weightGrams != null ? String(v.weightGrams) : "",
         stockQty: String(v.inventory?.quantityOnHand ?? 0),
         lowStockThreshold: String(v.inventory?.lowStockThreshold ?? 5),
         isDefault: v.isDefault,
@@ -248,6 +273,12 @@ export default function AdminProductsPage() {
         brandId: brandId || null,
         baseRegularPrice: Number(baseRegularPrice),
         baseSalePrice: Number(baseSalePrice),
+        weightGrams: Math.max(
+          0,
+          Math.round(
+            (Number(weightValue) || 0) * (weightUnit === "kg" ? 1000 : 1)
+          )
+        ),
         isActive,
         isFeatured,
         metaTitle: metaTitle || null,
@@ -263,6 +294,10 @@ export default function AdminProductsPage() {
           colorName: v.colorName || null,
           regularPrice: Number(v.regularPrice),
           salePrice: Number(v.salePrice),
+          weightGrams:
+            v.weightGrams.trim() !== ""
+              ? Math.max(0, Math.round(Number(v.weightGrams) || 0))
+              : null,
           stockQty: Number(v.stockQty),
           lowStockThreshold: Number(v.lowStockThreshold),
           isDefault: idx === 0 ? true : v.isDefault,
@@ -422,6 +457,13 @@ export default function AdminProductsPage() {
                             <p className="font-bold text-slate-900">{p.title}</p>
                             <p className="text-[11px] text-slate-500">
                               {p.variants.length} variant(s) • /{p.slug}
+                              {(p.weightGrams ?? 0) > 0 && (
+                                <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">
+                                  {(p.weightGrams ?? 0) >= 1000
+                                    ? `${Number(((p.weightGrams ?? 0) / 1000).toFixed(2))} kg`
+                                    : `${p.weightGrams} g`}
+                                </span>
+                              )}
                             </p>
                           </div>
                         </div>
@@ -498,32 +540,17 @@ export default function AdminProductsPage() {
             </table>
           </div>
         )}
-      </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-            className="rounded border bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
-          >
-            Previous
-          </button>
-          <span className="px-2 py-1.5 text-xs font-bold">
-            Page {page} of {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded border bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
-          >
-            Next
-          </button>
-        </div>
-      )}
+        <AdminTablePagination
+          page={page}
+          limit={limit}
+          total={total}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          itemLabel="products"
+        />
+      </div>
 
       {/* Create/Edit Product Modal */}
       {modalOpen && (
@@ -632,6 +659,52 @@ export default function AdminProductsPage() {
                     onChange={(e) => setBaseSalePrice(e.target.value)}
                     className="h-9 w-full rounded border border-slate-300 px-3"
                   />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-semibold">
+                    Product Weight (for weight-based delivery charge)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="0"
+                      step={weightUnit === "kg" ? "0.01" : "1"}
+                      placeholder="e.g. 500 or 1.5"
+                      value={weightValue}
+                      onChange={(e) => setWeightValue(e.target.value)}
+                      className="h-9 w-40 rounded border border-slate-300 px-3"
+                    />
+                    <select
+                      value={weightUnit}
+                      onChange={(e) => {
+                        const nextUnit = e.target.value as "g" | "kg";
+                        const num = Number(weightValue) || 0;
+                        if (nextUnit === "kg" && weightUnit === "g") {
+                          setWeightValue(String(Number((num / 1000).toFixed(3))));
+                        } else if (nextUnit === "g" && weightUnit === "kg") {
+                          setWeightValue(String(Math.round(num * 1000)));
+                        }
+                        setWeightUnit(nextUnit);
+                      }}
+                      className="h-9 rounded border border-slate-300 bg-white px-2.5 font-semibold"
+                    >
+                      <option value="g">Grams (g)</option>
+                      <option value="kg">Kilograms (kg)</option>
+                    </select>
+                    <span className="text-[11px] text-slate-500">
+                      Stored as{" "}
+                      <b>
+                        {Math.max(
+                          0,
+                          Math.round(
+                            (Number(weightValue) || 0) *
+                              (weightUnit === "kg" ? 1000 : 1)
+                          )
+                        )}{" "}
+                        g
+                      </b>
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -767,6 +840,7 @@ export default function AdminProductsPage() {
                           colorName: "",
                           regularPrice: baseRegularPrice || "",
                           salePrice: baseSalePrice || "",
+                          weightGrams: "",
                           stockQty: "10",
                           lowStockThreshold: "5",
                           isDefault: false,
@@ -963,6 +1037,27 @@ export default function AdminProductsPage() {
                                         ...x,
                                         lowStockThreshold: e.target.value,
                                       }
+                                    : x
+                                )
+                              )
+                            }
+                            className="h-8 w-full rounded border border-slate-300 px-2"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            Weight Override (g)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="Uses product weight"
+                            value={v.weightGrams}
+                            onChange={(e) =>
+                              setVariants((arr) =>
+                                arr.map((x, i) =>
+                                  i === idx
+                                    ? { ...x, weightGrams: e.target.value }
                                     : x
                                 )
                               )

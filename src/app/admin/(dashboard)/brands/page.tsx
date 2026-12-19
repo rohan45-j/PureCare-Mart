@@ -5,6 +5,10 @@ import { Edit2, Plus, Trash2 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminImageUpload } from "@/components/admin/AdminImageUpload";
+import {
+  AdminTablePagination,
+  useClientPagination,
+} from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface BrandDto {
@@ -32,6 +36,15 @@ export default function AdminBrandsPage() {
   const [logoUrl, setLogoUrl] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
   const [isFeatured, setIsFeatured] = useState(true);
+  const {
+    page,
+    limit,
+    total,
+    totalPages,
+    paginatedItems: visibleBrands,
+    setPage,
+    setLimit,
+  } = useClientPagination(brands, 25);
 
   const load = useCallback(async () => {
     if (!canRead) return;
@@ -197,7 +210,7 @@ export default function AdminBrandsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {brands.map((b) => (
+                {visibleBrands.map((b) => (
                   <tr key={b.id}>
                     <td className="px-4 py-3 font-bold text-slate-900">
                       {b.name}
@@ -242,6 +255,15 @@ export default function AdminBrandsPage() {
               </table>
             </div>
           )}
+          <AdminTablePagination
+            page={page}
+            limit={limit}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+            itemLabel="brands"
+          />
         </div>
       </div>
     </div>

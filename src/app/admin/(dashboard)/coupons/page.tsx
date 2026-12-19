@@ -5,6 +5,10 @@ import { Edit2, Plus, Trash2 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { formatBdt } from "@/lib/utils/format";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import {
+  AdminTablePagination,
+  useClientPagination,
+} from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface CouponDto {
@@ -40,6 +44,15 @@ export default function AdminCouponsPage() {
   const [usageLimit, setUsageLimit] = useState("");
   const [endsAt, setEndsAt] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const {
+    page,
+    limit,
+    total,
+    totalPages,
+    paginatedItems: visibleCoupons,
+    setPage,
+    setLimit,
+  } = useClientPagination(coupons, 25);
 
   const load = useCallback(async () => {
     if (!canRead) return;
@@ -234,7 +247,7 @@ export default function AdminCouponsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {coupons.map((c) => (
+                {visibleCoupons.map((c) => (
                   <tr key={c.id}>
                     <td className="px-4 py-3 font-extrabold text-[#F05C4F]">
                       {c.code}
@@ -310,6 +323,15 @@ export default function AdminCouponsPage() {
               </table>
             </div>
           )}
+          <AdminTablePagination
+            page={page}
+            limit={limit}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+            itemLabel="coupons"
+          />
         </div>
       </div>
     </div>

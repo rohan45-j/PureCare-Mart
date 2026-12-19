@@ -29,11 +29,24 @@ export async function POST(request: Request) {
     return ok({
       totals: quote.totals,
       coupon: quote.coupon,
-      shippingZone: { id: quote.zone.id, name: quote.zone.name },
+      shippingZone: {
+        id: quote.zone.id,
+        name: quote.zone.name,
+        code: quote.zone.code,
+      },
       shippingMethod: {
         id: quote.method.id,
         name: quote.method.name,
         estimatedDays: quote.method.estimatedDays,
+        baseFee: Number(quote.method.fee),
+        baseWeightGrams: quote.method.baseWeightGrams,
+        weightStepGrams: quote.method.weightStepGrams,
+        extraWeightFee: Number(quote.method.extraWeightFee),
+        maxWeightGrams: quote.method.maxWeightGrams,
+        freeShippingMin:
+          quote.method.freeShippingMin !== null
+            ? Number(quote.method.freeShippingMin)
+            : null,
       },
     });
   } catch (error) {

@@ -45,7 +45,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
     e.stopPropagation();
     if (!defaultVariant || !inStock) return;
     setAdding(true);
-    const ok = await addToCart(defaultVariant.id, 1);
+    const ok = await addToCart(defaultVariant.id, 1, { openDrawer: false });
     setAdding(false);
     if (ok) {
       router.push("/checkout");

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Check, Star, Trash2, X } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface ReviewDto {
@@ -25,20 +26,34 @@ export default function AdminReviewsPage() {
 
   const [reviews, setReviews] = useState<ReviewDto[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     if (!canRead) return;
     setLoading(true);
     try {
-      const qs = statusFilter ? `?status=${statusFilter}` : "";
-      const res = await fetch(`/api/admin/reviews${qs}`, { cache: "no-store" });
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
+      if (statusFilter) params.set("status", statusFilter);
+      const res = await fetch(`/api/admin/reviews?${params.toString()}`, {
+        cache: "no-store",
+      });
       const json = await res.json();
-      if (res.ok && json.success) setReviews(json.data ?? []);
+      if (res.ok && json.success) {
+        setReviews(json.data ?? []);
+        setTotal(json.meta?.total ?? (json.data?.length ?? 0));
+        setTotalPages(json.meta?.totalPages ?? 1);
+      }
     } finally {
       setLoading(false);
     }
-  }, [canRead, statusFilter]);
+  }, [canRead, page, limit, statusFilter]);
 
   useEffect(() => {
     void load();
@@ -89,7 +104,10 @@ export default function AdminReviewsPage() {
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
           className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold"
         >
           <option value="">All Reviews</option>
@@ -176,6 +194,18 @@ export default function AdminReviewsPage() {
             </div>
           ))
         )}
+
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <AdminTablePagination
+            page={page}
+            limit={limit}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+            itemLabel="reviews"
+          />
+        </div>
       </div>
     </div>
   );

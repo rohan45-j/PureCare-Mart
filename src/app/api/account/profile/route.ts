@@ -10,7 +10,13 @@ export async function GET() {
     const customer = await prisma.customer.findUniqueOrThrow({
       where: { id: auth.customerId },
       include: {
-        addresses: { orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] },
+        addresses: {
+          orderBy: [
+            { isDefault: "desc" },
+            { updatedAt: "desc" },
+            { createdAt: "desc" },
+          ],
+        },
       },
     });
     return ok(customer);

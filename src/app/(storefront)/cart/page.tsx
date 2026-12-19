@@ -4,6 +4,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Tag, Trash2 } from "lucide-react";
 import { formatBdt } from "@/lib/utils/format";
+import {
+  formatWeight,
+  resolveZoneForAddress,
+} from "@/lib/shipping/weight-and-location";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import type { ProductCardData } from "@/components/storefront/QuickViewModal";
 import { SafeImage } from "@/components/storefront/SafeImage";
@@ -12,13 +16,21 @@ import { useStorefront } from "@/components/storefront/StorefrontProviders";
 interface ZonePreview {
   id: string;
   name: string;
+  code: string;
   isDefault: boolean;
   methods: Array<{ id: string; name: string; fee: string | number }>;
 }
 
 export default function CartPage() {
-  const { items, summary, cartLoading, updateCartItem, removeCartItem, notify } =
-    useStorefront();
+  const {
+    items,
+    summary,
+    cartLoading,
+    deliveryLocation,
+    updateCartItem,
+    removeCartItem,
+    notify,
+  } = useStorefront();
   const [recommended, setRecommended] = useState<ProductCardData[]>([]);
   const [zones, setZones] = useState<ZonePreview[]>([]);
   const [selectedZoneId, setSelectedZoneId] = useState("");
@@ -26,6 +38,9 @@ export default function CartPage() {
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [quote, setQuote] = useState<{
     couponDiscount: number;
+    baseShippingFee?: number;
+    weightSurcharge?: number;
+    totalWeightGrams?: number;
     shippingFee: number;
     totalAmount: number;
   } | null>(null);
@@ -46,12 +61,20 @@ export default function CartPage() {
         if (json?.success && Array.isArray(json.data?.shippingZones)) {
           const zList: ZonePreview[] = json.data.shippingZones;
           setZones(zList);
-          const def = zList.find((z) => z.isDefault) ?? zList[0];
-          if (def) setSelectedZoneId(def.id);
         }
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (zones.length === 0) return;
+    const matched = resolveZoneForAddress(
+      zones,
+      deliveryLocation?.city,
+      deliveryLocation?.region
+    );
+    if (matched) setSelectedZoneId(matched.id);
+  }, [zones, deliveryLocation]);
 
   const selectedItems = useMemo(
     () => items.filter((i) => i.selected),
@@ -342,12 +365,32 @@ export default function CartPage() {
                 </div>
               )}
               {quote && (
-                <div className="flex justify-between text-slate-600">
-                  <span>Estimated Delivery</span>
-                  <span className="font-semibold text-[#222222]">
-                    {formatBdt(quote.shippingFee)}
-                  </span>
-                </div>
+                <>
+                  {(quote.totalWeightGrams ?? 0) > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>Total Weight</span>
+                      <span className="font-semibold text-[#222222]">
+                        {formatWeight(quote.totalWeightGrams ?? 0)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-slate-600">
+                    <span>
+                      Estimated Delivery
+                      {(quote.weightSurcharge ?? 0) > 0 && (
+                        <span className="block text-[10px] text-slate-400">
+                          Base {formatBdt(quote.baseShippingFee ?? 0)} + Weight{" "}
+                          {formatBdt(quote.weightSurcharge ?? 0)}
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-semibold text-[#222222]">
+                      {quote.shippingFee === 0
+                        ? "FREE"
+                        : formatBdt(quote.shippingFee)}
+                    </span>
+                  </div>
+                </>
               )}
               <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-bold text-[#222222]">
                 <span>Estimated Total</span>

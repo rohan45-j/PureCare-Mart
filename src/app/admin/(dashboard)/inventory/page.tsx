@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface InventoryDto {
@@ -32,6 +33,10 @@ export default function AdminInventoryPage() {
 
   const [items, setItems] = useState<InventoryDto[]>([]);
   const [filter, setFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const [adjusting, setAdjusting] = useState<InventoryDto | null>(null);
@@ -43,14 +48,24 @@ export default function AdminInventoryPage() {
     if (!canRead) return;
     setLoading(true);
     try {
-      const qs = filter ? `?filter=${filter}` : "";
-      const res = await fetch(`/api/admin/inventory${qs}`, { cache: "no-store" });
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
+      if (filter) params.set("filter", filter);
+      const res = await fetch(`/api/admin/inventory?${params.toString()}`, {
+        cache: "no-store",
+      });
       const json = await res.json();
-      if (res.ok && json.success) setItems(json.data ?? []);
+      if (res.ok && json.success) {
+        setItems(json.data ?? []);
+        setTotal(json.meta?.total ?? (json.data?.length ?? 0));
+        setTotalPages(json.meta?.totalPages ?? 1);
+      }
     } finally {
       setLoading(false);
     }
-  }, [canRead, filter]);
+  }, [canRead, page, limit, filter]);
 
   useEffect(() => {
     void load();
@@ -105,7 +120,10 @@ export default function AdminInventoryPage() {
             <button
               key={f.k}
               type="button"
-              onClick={() => setFilter(f.k)}
+              onClick={() => {
+                setFilter(f.k);
+                setPage(1);
+              }}
               className={`rounded-lg px-3.5 py-2 text-xs font-bold ${
                 filter === f.k
                   ? "bg-[#F05C4F] text-white"
@@ -187,6 +205,16 @@ export default function AdminInventoryPage() {
             </table>
           </div>
         )}
+
+        <AdminTablePagination
+          page={page}
+          limit={limit}
+          total={total}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          itemLabel="SKUs"
+        />
       </div>
 
       {adjusting && (

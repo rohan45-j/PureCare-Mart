@@ -1,52 +1,70 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   ArrowLeft,
-  Banknote,
+  Building2,
   CheckCircle2,
-  FlaskConical,
+  Edit2,
+  Home,
   Mail,
   MapPin,
   Minus,
   Phone,
   Plus,
+  Scale,
   ShieldCheck,
   ShoppingBag,
   Tag,
+  Trash2,
   Truck,
   User,
   X,
 } from "lucide-react";
+import {
+  ADDRESS_LABELS,
+  DHAKA_AREAS,
+  OUTSIDE_DHAKA_CITIES,
+  formatWeight,
+  inferZoneCodeFromCity,
+  resolveZoneForAddress,
+  type DeliveryRegionCode,
+} from "@/lib/shipping/weight-and-location";
 import { formatBdt } from "@/lib/utils/format";
+import { AddressFormModal } from "@/components/storefront/AddressFormModal";
+import {
+  ArrowRightLogo,
+  BkashBrandLogo,
+  CodBrandLogo,
+  SslcommerzBrandLogo,
+} from "@/components/storefront/PaymentLogos";
 import { SafeImage } from "@/components/storefront/SafeImage";
-import { useStorefront } from "@/components/storefront/StorefrontProviders";
-import { ArrowRightLogo } from "@/components/storefront/PaymentLogos";
+import {
+  useStorefront,
+  type SavedAddressDto,
+} from "@/components/storefront/StorefrontProviders";
+
+interface ShippingMethodDto {
+  id: string;
+  name: string;
+  fee: string | number;
+  baseWeightGrams?: number;
+  weightStepGrams?: number;
+  extraWeightFee?: string | number;
+  maxWeightGrams?: number | null;
+  freeShippingMin?: string | number | null;
+  estimatedDays: string | null;
+}
 
 interface ShippingZoneDto {
   id: string;
   name: string;
   code: string;
   isDefault: boolean;
-  methods: Array<{
-    id: string;
-    name: string;
-    fee: string | number;
-    freeShippingMin?: string | number | null;
-    estimatedDays: string | null;
-  }>;
-}
-
-interface SavedAddressDto {
-  id: string;
-  label: string;
-  recipientName: string;
-  phone: string;
-  addressLine: string;
-  city: string;
-  area: string | null;
+  methods: ShippingMethodDto[];
 }
 
 const CARD_CLASS =
@@ -57,6 +75,13 @@ const INPUT_ICON_CLASS =
   "h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-11 pr-4 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:border-[#F05C4F] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#F05C4F]/10";
 const LABEL_CLASS = "mb-1.5 block text-[13px] font-semibold text-slate-700";
 
+function AddressLabelIcon({ label }: { label: string }) {
+  if (label === "Home") return <Home className="h-3.5 w-3.5" />;
+  if (label === "Office") return <Building2 className="h-3.5 w-3.5" />;
+  if (label === "Hometown") return <MapPin className="h-3.5 w-3.5" />;
+  return <Tag className="h-3.5 w-3.5" />;
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const {
@@ -64,6 +89,12 @@ export default function CheckoutPage() {
     summary,
     cartLoading,
     customer,
+    deliveryLocation,
+    savedAddresses,
+    addressesLoaded,
+    setDeliveryLocation,
+    refreshAddresses,
+    saveGuestAddresses,
     updateCartItem,
     removeCartItem,
     refreshCart,
@@ -71,7 +102,6 @@ export default function CheckoutPage() {
   } = useStorefront();
 
   const [zones, setZones] = useState<ShippingZoneDto[]>([]);
-  const [savedAddresses, setSavedAddresses] = useState<SavedAddressDto[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [selectedZoneId, setSelectedZoneId] = useState("");
   const [selectedMethodId, setSelectedMethodId] = useState("");
@@ -79,47 +109,80 @@ export default function CheckoutPage() {
     "COD" | "BKASH" | "SSLCOMMERZ" | "NAGAD"
   >("COD");
 
+  const [addressLabel, setAddressLabel] = useState<string>("Home");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+  const [shippingCity, setShippingCity] = useState("Dhaka");
+  const [shippingArea, setShippingArea] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
   const [customerNote, setCustomerNote] = useState("");
+  const [saveAddressOnOrder, setSaveAddressOnOrder] = useState(true);
+
+  const [addrModalOpen, setAddrModalOpen] = useState(false);
+  const [editingAddress, setEditingAddress] = useState<SavedAddressDto | null>(
+    null
+  );
+  const [inlineFormOpen, setInlineFormOpen] = useState(false);
+  const [extraOptionsOpen, setExtraOptionsOpen] = useState(false);
 
   const [couponOpen, setCouponOpen] = useState(false);
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
   const [quoteTotals, setQuoteTotals] = useState({
     subtotal: summary.subtotal,
     productDiscount: summary.productDiscount,
     couponDiscount: 0,
+    baseShippingFee: 0,
+    weightSurcharge: 0,
     shippingFee: 0,
+    totalWeightGrams: 0,
     totalAmount: summary.total,
   });
 
   const [placingOrder, setPlacingOrder] = useState(false);
-  const [paymentMode, setPaymentMode] = useState<"sandbox" | "live" | null>(
-    null
+
+  const initialAddressAppliedRef = useRef(false);
+
+  const applyZoneForCity = useCallback(
+    (cityValue: string, zoneList: ShippingZoneDto[]) => {
+      if (!zoneList.length) return;
+      const matched = resolveZoneForAddress(zoneList, cityValue);
+      if (matched) {
+        setSelectedZoneId(matched.id);
+        setSelectedMethodId((prevMethod) => {
+          if (matched.methods.some((m) => m.id === prevMethod)) return prevMethod;
+          return matched.methods[0]?.id ?? "";
+        });
+      }
+    },
+    []
   );
-  const [simulatedProviders, setSimulatedProviders] = useState<string[]>([]);
+
+  const applyAddressToForm = useCallback(
+    (addr: SavedAddressDto, zoneList: ShippingZoneDto[]) => {
+      setSelectedAddressId(addr.id);
+      setAddressLabel(addr.label || "Home");
+      setCustomerName(addr.recipientName);
+      setCustomerPhone(addr.phone);
+      setShippingAddress(addr.addressLine);
+      setShippingCity(addr.city || "Dhaka");
+      setShippingArea(addr.area ?? "");
+      applyZoneForCity(addr.city || "Dhaka", zoneList);
+    },
+    [applyZoneForCity]
+  );
 
   useEffect(() => {
     if (customer) {
       setCustomerName((prev) => prev || customer.name);
       setCustomerPhone((prev) => prev || customer.phone);
       setCustomerEmail((prev) => prev || customer.email || "");
-
-      fetch("/api/account/profile", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((json) => {
-          if (json?.success && Array.isArray(json.data?.addresses)) {
-            setSavedAddresses(json.data.addresses);
-          }
-        })
-        .catch(() => {});
     }
   }, [customer]);
 
-  // Load shipping zones (Inside Dhaka / Outside Dhaka ...) and preselect the default
+  // Load shipping zones and payment mode
   useEffect(() => {
     fetch("/api/storefront/bootstrap", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -127,26 +190,58 @@ export default function CheckoutPage() {
         if (json?.success && Array.isArray(json.data?.shippingZones)) {
           const zList: ShippingZoneDto[] = json.data.shippingZones;
           setZones(zList);
-          const def =
-            zList.find((z) => z.isDefault) ??
-            zList.find((z) => z.code === "INSIDE_DHAKA") ??
-            zList[0];
+          const def = resolveZoneForAddress(
+            zList,
+            deliveryLocation?.city,
+            deliveryLocation?.region
+          );
           if (def) {
             setSelectedZoneId(def.id);
             if (def.methods[0]) setSelectedMethodId(def.methods[0].id);
           }
         }
-        if (json?.success && json.data?.payment?.mode) {
-          setPaymentMode(json.data.payment.mode === "live" ? "live" : "sandbox");
-          setSimulatedProviders(
-            Array.isArray(json.data.payment.simulatedProviders)
-              ? json.data.payment.simulatedProviders
-              : []
-          );
-        }
       })
       .catch(() => {});
-  }, []);
+  }, [deliveryLocation?.city, deliveryLocation?.region]);
+
+  // Auto-select the latest / default saved address once addresses & zones load
+  useEffect(() => {
+    if (!addressesLoaded || zones.length === 0) return;
+
+    if (savedAddresses.length > 0) {
+      // If we haven't initialized yet, or the previously selected address was removed
+      const stillExists =
+        selectedAddressId &&
+        savedAddresses.some((a) => a.id === selectedAddressId);
+
+      if (!initialAddressAppliedRef.current || !stillExists) {
+        const preferred =
+          (deliveryLocation?.addressId
+            ? savedAddresses.find((a) => a.id === deliveryLocation.addressId)
+            : null) ?? savedAddresses[0];
+        if (preferred) {
+          applyAddressToForm(preferred, zones);
+          initialAddressAppliedRef.current = true;
+        }
+      }
+    } else if (!initialAddressAppliedRef.current) {
+      // Prefill city/area from header location picker if user set location first
+      if (deliveryLocation?.city) {
+        setShippingCity(deliveryLocation.city);
+        setShippingArea(deliveryLocation.area ?? "");
+        applyZoneForCity(deliveryLocation.city, zones);
+      }
+      initialAddressAppliedRef.current = true;
+    }
+  }, [
+    addressesLoaded,
+    savedAddresses,
+    zones,
+    selectedAddressId,
+    deliveryLocation,
+    applyAddressToForm,
+    applyZoneForCity,
+  ]);
 
   // Surface gateway failures that come back as ?paymentError=...
   useEffect(() => {
@@ -186,6 +281,10 @@ export default function CheckoutPage() {
     [selectedItems]
   );
   const activeZone = zones.find((z) => z.id === selectedZoneId);
+  const activeMethod =
+    activeZone?.methods.find((m) => m.id === selectedMethodId) ??
+    activeZone?.methods[0];
+  const deliveryRegion: DeliveryRegionCode = inferZoneCodeFromCity(shippingCity);
 
   const fetchQuote = useCallback(
     async (
@@ -207,13 +306,19 @@ export default function CheckoutPage() {
       });
       const json = await res.json();
       if (res.ok && json.success && json.data?.totals) {
+        setQuoteError(null);
         setQuoteTotals(json.data.totals);
         if (code && json.data.coupon) {
           setAppliedCoupon(json.data.coupon.code);
         }
-      } else if (code) {
-        setAppliedCoupon(null);
-        notify(json.error?.message || "Invalid coupon code", "error");
+      } else {
+        const msg = json.error?.message || "Unable to calculate delivery quote";
+        if (code) {
+          setAppliedCoupon(null);
+          notify(msg, "error");
+        } else {
+          setQuoteError(msg);
+        }
       }
     },
     [notify]
@@ -228,7 +333,13 @@ export default function CheckoutPage() {
         selectedItemsPayload
       );
     }
-  }, [selectedZoneId, selectedMethodId, appliedCoupon, selectedItemsPayload, fetchQuote]);
+  }, [
+    selectedZoneId,
+    selectedMethodId,
+    appliedCoupon,
+    selectedItemsPayload,
+    fetchQuote,
+  ]);
 
   async function handleApplyCoupon(e: React.FormEvent) {
     e.preventDefault();
@@ -241,12 +352,125 @@ export default function CheckoutPage() {
     );
   }
 
+  async function handleDeleteSavedAddress(id: string) {
+    if (customer) {
+      const res = await fetch("/api/account/addresses", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (res.ok) {
+        const nextList = await refreshAddresses();
+        if (selectedAddressId === id) {
+          if (nextList[0]) {
+            applyAddressToForm(nextList[0], zones);
+          } else {
+            setSelectedAddressId(null);
+          }
+        }
+        notify("Address removed");
+      }
+    } else {
+      const nextList = savedAddresses.filter((a) => a.id !== id);
+      saveGuestAddresses(nextList);
+      if (selectedAddressId === id) {
+        if (nextList[0]) {
+          applyAddressToForm(nextList[0], zones);
+        } else {
+          setSelectedAddressId(null);
+        }
+      }
+      notify("Address removed");
+    }
+  }
+
+  async function persistCheckoutAddressIfNeeded() {
+    if (!saveAddressOnOrder) return;
+    const trimmedName = customerName.trim();
+    const trimmedPhone = customerPhone.trim();
+    const trimmedAddr = shippingAddress.trim();
+    const trimmedCity = shippingCity.trim() || "Dhaka";
+    const trimmedArea = shippingArea.trim() || null;
+
+    if (!trimmedName || !trimmedPhone || !trimmedAddr) return;
+
+    const selected = savedAddresses.find((a) => a.id === selectedAddressId);
+    const unchanged =
+      selected &&
+      selected.label === addressLabel &&
+      selected.recipientName === trimmedName &&
+      selected.phone === trimmedPhone &&
+      selected.addressLine === trimmedAddr &&
+      selected.city === trimmedCity &&
+      (selected.area ?? null) === trimmedArea;
+
+    if (unchanged) return;
+
+    if (customer) {
+      const method = selected ? "PATCH" : "POST";
+      const res = await fetch("/api/account/addresses", {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(selected ? { id: selected.id } : {}),
+          label: addressLabel || "Home",
+          recipientName: trimmedName,
+          phone: trimmedPhone,
+          addressLine: trimmedAddr,
+          city: trimmedCity,
+          area: trimmedArea,
+          isDefault: true,
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success && json.data) {
+          setDeliveryLocation({
+            region: inferZoneCodeFromCity(json.data.city),
+            city: json.data.city,
+            area: json.data.area,
+            addressId: json.data.id,
+            label: json.data.label,
+          });
+          void refreshAddresses();
+        }
+      }
+    } else {
+      const nowIso = new Date().toISOString();
+      const nextAddr: SavedAddressDto = {
+        id: selected?.id ?? `guest_${Date.now()}`,
+        label: addressLabel || "Home",
+        recipientName: trimmedName,
+        phone: trimmedPhone,
+        addressLine: trimmedAddr,
+        city: trimmedCity,
+        area: trimmedArea,
+        isDefault: true,
+        createdAt: selected?.createdAt ?? nowIso,
+        updatedAt: nowIso,
+      };
+      const remaining = savedAddresses
+        .filter((a) => a.id !== nextAddr.id)
+        .map((a) => ({ ...a, isDefault: false }));
+      saveGuestAddresses([nextAddr, ...remaining]);
+      setDeliveryLocation({
+        region: inferZoneCodeFromCity(nextAddr.city),
+        city: nextAddr.city,
+        area: nextAddr.area,
+        addressId: nextAddr.id,
+        label: nextAddr.label,
+      });
+    }
+  }
+
   async function handlePlaceOrder(e: React.FormEvent) {
     e.preventDefault();
-    if (selectedItems.length === 0 || !selectedZoneId) return;
+    if (selectedItems.length === 0 || !selectedZoneId || quoteError) return;
 
     setPlacingOrder(true);
     try {
+      await persistCheckoutAddressIfNeeded().catch(() => {});
+
       const res = await fetch("/api/checkout/place-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -255,6 +479,8 @@ export default function CheckoutPage() {
           customerPhone,
           customerEmail: customerEmail || undefined,
           shippingAddress,
+          shippingCity: shippingCity.trim() || "Dhaka",
+          shippingArea: shippingArea.trim() || undefined,
           shippingZoneId: selectedZoneId,
           shippingMethodId: selectedMethodId || undefined,
           paymentMethod,
@@ -313,9 +539,10 @@ export default function CheckoutPage() {
   }
 
   const totalCount = selectedItems.reduce((s, i) => s + i.quantity, 0);
+  const showInlineForm = savedAddresses.length === 0 || inlineFormOpen;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-white">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-white pb-24 lg:pb-10">
       <div className="mx-auto max-w-[1320px] px-3 py-6 sm:px-6 md:py-10 lg:px-8">
         {/* Header */}
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -331,7 +558,7 @@ export default function CheckoutPage() {
                 Checkout
               </h1>
               <p className="mt-0.5 text-sm text-slate-500">
-                Review your details and confirm your order
+                Confirm your delivery address and complete your order
               </p>
             </div>
           </div>
@@ -340,12 +567,6 @@ export default function CheckoutPage() {
               <ShieldCheck className="h-4 w-4" />
               SSL Secured Checkout
             </div>
-            {paymentMode === "sandbox" && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800">
-                <FlaskConical className="h-4 w-4" />
-                Sandbox / Test Mode
-              </div>
-            )}
           </div>
         </div>
 
@@ -360,83 +581,247 @@ export default function CheckoutPage() {
           <li className="h-px flex-1 bg-slate-200" />
           <li className="flex items-center gap-1.5 text-slate-900">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-[#F05C4F] to-[#ff7a6e] text-white">
-              2
+              1
             </span>
-            <span className="hidden sm:inline">Information</span>
+            <span className="hidden sm:inline">Address &amp; Details</span>
           </li>
           <li className="h-px flex-1 bg-slate-200" />
           <li className="flex items-center gap-1.5 text-slate-400">
             <span className="grid h-6 w-6 place-items-center rounded-full border border-slate-200 bg-white text-slate-400">
-              3
+              2
             </span>
             <span className="hidden sm:inline">Payment</span>
           </li>
         </ol>
 
         <form
+          id="checkout-form"
           onSubmit={handlePlaceOrder}
           className="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_0.85fr] lg:items-start xl:gap-8"
         >
           {/* Left Column */}
           <div className="space-y-6">
-            {savedAddresses.length > 0 && (
-              <div className={CARD_CLASS}>
-                <div className="mb-3 flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-[#128C7E]" />
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Saved Addresses
-                  </p>
+            {/* Step 1: Delivery Address (Unified Modern Selector + Form) */}
+            <div className={CARD_CLASS}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#F05C4F] to-[#ff8a7a] text-sm font-bold text-white shadow-sm">
+                    1
+                  </span>
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+                      Delivery Address
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      {savedAddresses.length > 0
+                        ? "Latest saved address is selected — delivery charge updates automatically"
+                        : "Enter your delivery details — delivery charge updates automatically"}
+                    </p>
+                  </div>
                 </div>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {savedAddresses.map((addr) => {
-                    const active = selectedAddressId === addr.id;
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAddress(null);
+                    setAddrModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#128C7E] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-[#0e7367]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add New Address</span>
+                </button>
+              </div>
+
+              {savedAddresses.length > 0 && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {savedAddresses.map((addr, idx) => {
+                    const active = !inlineFormOpen && selectedAddressId === addr.id;
+                    const zoneBadge =
+                      inferZoneCodeFromCity(addr.city) === "INSIDE_DHAKA"
+                        ? "Inside Dhaka"
+                        : "Outside Dhaka";
                     return (
-                      <button
+                      <div
                         key={addr.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedAddressId(addr.id);
-                          setCustomerName(addr.recipientName);
-                          setCustomerPhone(addr.phone);
-                          setShippingAddress(addr.addressLine);
-                        }}
-                        className={`flex items-start justify-between gap-2 rounded-2xl border p-3.5 text-left transition-all duration-200 ${
+                        className={`relative rounded-2xl border-2 p-3.5 transition-all duration-200 ${
                           active
-                            ? "border-[#128C7E] bg-[#128C7E]/5 ring-1 ring-[#128C7E]/30"
-                            : "border-slate-200 bg-slate-50/50 hover:border-[#128C7E]/40 hover:bg-white"
+                            ? "border-[#128C7E] bg-[#128C7E]/5 shadow-sm"
+                            : "border-slate-200 bg-slate-50/40 hover:border-[#128C7E]/40 hover:bg-white"
                         }`}
                       >
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900">
-                            {addr.label} &bull; {addr.city}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInlineFormOpen(false);
+                            applyAddressToForm(addr, zones);
+                            setDeliveryLocation({
+                              region: inferZoneCodeFromCity(addr.city),
+                              city: addr.city,
+                              area: addr.area,
+                              addressId: addr.id,
+                              label: addr.label,
+                            });
+                          }}
+                          className="block w-full pr-12 text-left"
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-extrabold text-slate-900 shadow-2xs ring-1 ring-slate-200">
+                              <AddressLabelIcon label={addr.label} />
+                              {addr.label}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                zoneBadge === "Inside Dhaka"
+                                  ? "bg-emerald-50 text-[#128C7E]"
+                                  : "bg-orange-50 text-[#F05C4F]"
+                              }`}
+                            >
+                              {zoneBadge}
+                            </span>
+                            {(addr.isDefault || idx === 0) && (
+                              <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[9px] font-bold text-white">
+                                {addr.isDefault ? "Default" : "Latest"}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-2 text-xs font-bold text-slate-900">
+                            {addr.recipientName} &bull; {addr.phone}
                           </p>
-                          <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                          <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-600">
                             {addr.addressLine}
+                            {addr.area ? `, ${addr.area}` : ""}, {addr.city}
                           </p>
+                        </button>
+
+                        <div className="absolute right-2.5 top-2.5 flex items-center gap-1">
+                          {active && (
+                            <CheckCircle2 className="mr-0.5 h-4 w-4 text-[#128C7E]" />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingAddress(addr);
+                              setAddrModalOpen(true);
+                            }}
+                            aria-label={`Edit ${addr.label} address`}
+                            className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-[#128C7E]"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteSavedAddress(addr.id)}
+                            aria-label={`Delete ${addr.label} address`}
+                            className="rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
-                        {active && (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#128C7E]" />
-                        )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Step 1: Contact & Address */}
-            <div className={CARD_CLASS}>
-              <div className="mb-5 flex items-center gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#F05C4F] to-[#ff8a7a] text-sm font-bold text-white shadow-sm">
-                  1
-                </span>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                    Contact &amp; Delivery Address
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Where should we deliver your order?
-                  </p>
+              {/* Compact optional toggle when using saved address, or full inline form when no saved address */}
+              {!showInlineForm ? (
+                <div className="mt-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setExtraOptionsOpen((v) => !v)}
+                      className="font-bold text-[#128C7E] hover:underline"
+                    >
+                      {extraOptionsOpen
+                        ? "− Hide delivery note & email"
+                        : "+ Add delivery note or email (optional)"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInlineFormOpen(true)}
+                      className="font-semibold text-slate-500 hover:text-slate-800 hover:underline"
+                    >
+                      Or use a different address
+                    </button>
+                  </div>
+
+                  {extraOptionsOpen && (
+                    <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 sm:grid-cols-2">
+                      <div>
+                        <label className={LABEL_CLASS}>
+                          Email <span className="font-normal text-slate-400">(Optional)</span>
+                        </label>
+                        <div className="relative">
+                          <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                          <input
+                            type="email"
+                            placeholder="you@example.com"
+                            value={customerEmail}
+                            onChange={(e) => setCustomerEmail(e.target.value)}
+                            className={INPUT_ICON_CLASS}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className={LABEL_CLASS}>
+                          Order Notes <span className="font-normal text-slate-400">(Optional)</span>
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Delivery instructions..."
+                          value={customerNote}
+                          onChange={(e) => setCustomerNote(e.target.value)}
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className={savedAddresses.length > 0 ? "mt-5 border-t border-slate-100 pt-5" : "mt-2"}>
+                  {savedAddresses.length > 0 && (
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="text-xs font-bold text-slate-700">
+                        Enter New / Custom Delivery Address
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInlineFormOpen(false);
+                          const fallback =
+                            savedAddresses.find((a) => a.id === selectedAddressId) ??
+                            savedAddresses[0];
+                          if (fallback) applyAddressToForm(fallback, zones);
+                        }}
+                        className="text-xs font-bold text-[#128C7E] hover:underline"
+                      >
+                        Use Saved Address
+                      </button>
+                    </div>
+                  )}
+
+              {/* Address Label Chips */}
+              <div className="mb-4">
+                <label className={LABEL_CLASS}>Address Type</label>
+                <div className="flex flex-wrap gap-2">
+                  {ADDRESS_LABELS.map((lbl) => {
+                    const active = addressLabel === lbl;
+                    return (
+                      <button
+                        key={lbl}
+                        type="button"
+                        onClick={() => setAddressLabel(lbl)}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all ${
+                          active
+                            ? "border-[#128C7E] bg-[#128C7E]/10 text-[#128C7E]"
+                            : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-white"
+                        }`}
+                      >
+                        <AddressLabelIcon label={lbl} />
+                        <span>{lbl}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -471,9 +856,114 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
+                {/* Region Quick Switch + City & Area */}
+                <div className="sm:col-span-2">
+                  <label className={LABEL_CLASS}>Delivery Region *</label>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShippingCity("Dhaka");
+                        applyZoneForCity("Dhaka", zones);
+                      }}
+                      className={`rounded-xl border-2 px-3.5 py-2.5 text-left text-xs font-bold transition-all ${
+                        deliveryRegion === "INSIDE_DHAKA"
+                          ? "border-[#128C7E] bg-[#128C7E]/5 text-[#128C7E]"
+                          : "border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-white"
+                      }`}
+                    >
+                      Inside Dhaka City
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextCity =
+                          inferZoneCodeFromCity(shippingCity) === "INSIDE_DHAKA"
+                            ? "Chattogram"
+                            : shippingCity;
+                        setShippingCity(nextCity);
+                        applyZoneForCity(nextCity, zones);
+                      }}
+                      className={`rounded-xl border-2 px-3.5 py-2.5 text-left text-xs font-bold transition-all ${
+                        deliveryRegion === "OUTSIDE_DHAKA"
+                          ? "border-[#F05C4F] bg-[#F05C4F]/5 text-[#F05C4F]"
+                          : "border-slate-200 bg-slate-50/70 text-slate-600 hover:bg-white"
+                      }`}
+                    >
+                      Outside Dhaka
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>City / District *</label>
+                  {deliveryRegion === "INSIDE_DHAKA" ? (
+                    <input
+                      type="text"
+                      required
+                      value={shippingCity}
+                      onChange={(e) => {
+                        setShippingCity(e.target.value);
+                        applyZoneForCity(e.target.value, zones);
+                      }}
+                      className={INPUT_CLASS}
+                    />
+                  ) : (
+                    <>
+                      <input
+                        type="text"
+                        required
+                        list="checkout-outside-cities"
+                        placeholder="Select or type city/district"
+                        value={shippingCity}
+                        onChange={(e) => {
+                          setShippingCity(e.target.value);
+                          applyZoneForCity(e.target.value, zones);
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                      <datalist id="checkout-outside-cities">
+                        {OUTSIDE_DHAKA_CITIES.map((c) => (
+                          <option key={c} value={c} />
+                        ))}
+                      </datalist>
+                    </>
+                  )}
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>Area / Thana</label>
+                  <input
+                    type="text"
+                    list={
+                      deliveryRegion === "INSIDE_DHAKA"
+                        ? "checkout-dhaka-areas"
+                        : undefined
+                    }
+                    placeholder={
+                      deliveryRegion === "INSIDE_DHAKA"
+                        ? "e.g. Dhanmondi, Mirpur, Uttara"
+                        : "e.g. Sadar, Halishahar"
+                    }
+                    value={shippingArea}
+                    onChange={(e) => setShippingArea(e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                  {deliveryRegion === "INSIDE_DHAKA" && (
+                    <datalist id="checkout-dhaka-areas">
+                      {DHAKA_AREAS.map((a) => (
+                        <option key={a} value={a} />
+                      ))}
+                    </datalist>
+                  )}
+                </div>
+
                 <div className="sm:col-span-2">
                   <label className={LABEL_CLASS}>
-                    Email <span className="font-normal text-slate-400">(Optional — for order &amp; status notifications)</span>
+                    Email{" "}
+                    <span className="font-normal text-slate-400">
+                      (Optional — for order &amp; status notifications)
+                    </span>
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
@@ -501,7 +991,8 @@ export default function CheckoutPage() {
 
                 <div className="sm:col-span-2">
                   <label className={LABEL_CLASS}>
-                    Order Notes <span className="font-normal text-slate-400">(Optional)</span>
+                    Order Notes{" "}
+                    <span className="font-normal text-slate-400">(Optional)</span>
                   </label>
                   <input
                     type="text"
@@ -511,140 +1002,108 @@ export default function CheckoutPage() {
                     className={INPUT_CLASS}
                   />
                 </div>
-              </div>
-            </div>
 
-            {/* Step 2: Delivery Option */}
-            <div className={CARD_CLASS}>
-              <div className="mb-5 flex items-center gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#128C7E] to-[#1fb6a4] text-sm font-bold text-white shadow-sm">
-                  2
-                </span>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                    Delivery Option
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Choose where you are located
-                  </p>
+                <div className="sm:col-span-2">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={saveAddressOnOrder}
+                      onChange={(e) => setSaveAddressOnOrder(e.target.checked)}
+                      className="accent-[#128C7E]"
+                    />
+                    <span>
+                      {selectedAddressId
+                        ? "Save any address updates as my default address"
+                        : "Save this delivery address as my default for future orders"}
+                    </span>
+                  </label>
                 </div>
               </div>
+            </div>
+              )}
 
-              {zones.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-                  Loading delivery options…
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {zones.map((zone) => {
-                    const method = zone.methods[0];
-                    const fee = method ? Number(method.fee) : 0;
-                    const active = selectedZoneId === zone.id;
-                    return (
-                      <button
-                        key={zone.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedZoneId(zone.id);
-                          setSelectedMethodId(zone.methods[0]?.id ?? "");
-                        }}
-                        className={`group relative flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all duration-200 active:scale-[0.99] ${
-                          active
-                            ? "border-[#128C7E] bg-[#128C7E]/5 shadow-sm"
-                            : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm"
-                        }`}
-                      >
-                        <span
-                          className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors ${
-                            active
-                              ? "bg-[#128C7E] text-white"
-                              : "bg-slate-100 text-slate-500 group-hover:bg-slate-200"
-                          }`}
-                        >
-                          <Truck className="h-5 w-5" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-bold text-slate-900">
-                              {zone.name}
-                            </span>
-                            {active && (
-                              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#128C7E]" />
-                            )}
-                          </div>
-                          <span className="mt-0.5 block text-[11px] text-slate-500">
-                            {method?.estimatedDays || "Standard delivery"}
-                          </span>
-                          <span className="mt-1 inline-block text-xs font-bold text-[#128C7E]">
-                            {fee === 0 ? "Free delivery" : formatBdt(fee)}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
+              {activeZone && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#128C7E]/25 bg-[#E6F4F1]/60 px-4 py-3 text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <Truck className="h-4 w-4 shrink-0 text-[#128C7E]" />
+                    <div>
+                      <span className="font-bold text-slate-900">
+                        {activeZone.name}
+                      </span>
+                      <span className="ml-1.5 text-slate-600">
+                        • {activeMethod?.estimatedDays || "Standard delivery"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {quoteTotals.totalWeightGrams > 0 && (
+                      <span className="inline-flex items-center gap-1 font-semibold text-slate-600">
+                        <Scale className="h-3.5 w-3.5 text-[#128C7E]" />
+                        {formatWeight(quoteTotals.totalWeightGrams)}
+                      </span>
+                    )}
+                    <span className="font-extrabold text-[#128C7E]">
+                      {quoteTotals.shippingFee === 0
+                        ? "FREE Delivery"
+                        : `Delivery: ${formatBdt(quoteTotals.shippingFee)}`}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {quoteError && (
+                <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{quoteError}</span>
                 </div>
               )}
             </div>
 
-            {/* Step 3: Payment Method */}
+            {/* Step 2: Payment Method */}
             <div className={CARD_CLASS}>
-              <div className="mb-5 flex items-center gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-slate-800 to-slate-600 text-sm font-bold text-white shadow-sm">
-                  3
-                </span>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                    Payment Method
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Pay on delivery or securely online
-                  </p>
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-slate-800 to-slate-600 text-sm font-bold text-white shadow-sm">
+                    2
+                  </span>
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+                      Payment Method
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Choose how you&apos;d like to pay for your order
+                    </p>
+                  </div>
                 </div>
+                <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 sm:inline-flex">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#0F766E]" />
+                  Encrypted &amp; Safe
+                </span>
               </div>
 
-              {paymentMode === "sandbox" && (
-                <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
-                  <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                  <p className="text-[11px] leading-relaxed text-amber-800">
-                    Online payments are in <b>test mode</b> right now — no real
-                    money is charged. You will see a simulated gateway screen.
-                  </p>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div
+                role="radiogroup"
+                aria-label="Payment Method"
+                className="flex flex-col divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 md:grid md:grid-cols-3 md:gap-3.5 md:divide-y-0 md:overflow-visible md:rounded-none md:border-0"
+              >
                 {[
                   {
                     id: "COD" as const,
-                    label: "Cash on Delivery",
-                    sub: "Pay cash at your doorstep",
-                    logo: null,
-                    color: "text-[#128C7E]",
-                    bg: "bg-[#E6F4F1]",
+                    label: "Cash on Delivery (COD)",
+                    sub: "Pay with cash when order delivered",
+                    brandLogo: <CodBrandLogo />,
                   },
                   {
                     id: "BKASH" as const,
                     label: "bKash",
-                    sub: "Fast mobile wallet payment",
-                    logo: "/payments/bkash.svg",
-                    color: "",
-                    bg: "bg-white",
+                    sub: "Pay with bKash",
+                    brandLogo: <BkashBrandLogo />,
                   },
                   {
                     id: "SSLCOMMERZ" as const,
-                    label: "SSLCommerz",
-                    sub: "Cards, Mobile & Net Banking",
-                    logo: "/payments/sslcommerz.svg",
-                    color: "",
-                    bg: "bg-white",
-                  },
-                  {
-                    id: "NAGAD" as const,
-                    label: "Nagad",
-                    sub: "Instant digital checkout",
-                    logo: "/payments/nagad.svg",
-                    color: "",
-                    bg: "bg-white",
+                    label: "SSL Payment Gateway",
+                    sub: "Pay with VISA, Mastercard, MFS and Others",
+                    brandLogo: <SslcommerzBrandLogo />,
                   },
                 ].map((pm) => {
                   const active = paymentMethod === pm.id;
@@ -652,45 +1111,57 @@ export default function CheckoutPage() {
                     <button
                       key={pm.id}
                       type="button"
+                      role="radio"
+                      aria-checked={active}
                       onClick={() => setPaymentMethod(pm.id)}
-                      className={`relative flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] ${
+                      className={`grid w-full cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-x-3.5 px-4 py-4 text-left transition-all md:grid-cols-[auto_1fr] md:content-between md:items-center md:gap-x-2 md:gap-y-4 md:rounded-2xl md:border-2 md:p-4 md:hover:-translate-y-0.5 ${
                         active
-                          ? "border-[#128C7E] bg-[#128C7E]/5 shadow-md shadow-[#128C7E]/10"
-                          : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm"
+                          ? "bg-slate-50/70 md:border-[#0F766E] md:bg-[#E6F4F1]/45 md:shadow-sm md:ring-2 md:ring-[#0F766E]/10"
+                          : "bg-white hover:bg-slate-50/60 md:border-slate-200 md:hover:border-slate-300 md:hover:shadow-xs"
                       }`}
                     >
-                      {pm.id !== "COD" && simulatedProviders.includes(pm.id) && (
-                        <span className="absolute -top-2 right-2 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-700">
-                          Test
-                        </span>
-                      )}
                       <span
-                        className={`flex h-11 w-[104px] shrink-0 items-center justify-center rounded-xl border border-slate-100 px-1.5 ${pm.bg}`}
+                        aria-hidden="true"
+                        className={`col-start-1 row-start-1 grid h-6 w-6 shrink-0 place-items-center rounded-full transition-all md:h-5 md:w-5 ${
+                          active
+                            ? "bg-[#0F766E]"
+                            : "border-2 border-slate-300 bg-white"
+                        }`}
                       >
-                        {pm.logo ? (
-                          <img
-                            src={pm.logo}
-                            alt={pm.label}
-                            className="h-8 w-full object-contain"
-                          />
-                        ) : (
-                          <Banknote className={`h-6 w-6 ${pm.color}`} />
+                        {active && (
+                          <span className="h-2.5 w-2.5 rounded-full bg-white md:h-2 md:w-2" />
                         )}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold text-slate-900">
+
+                      <div className="col-start-2 row-start-1 min-w-0 md:col-span-2 md:col-start-1 md:row-start-2">
+                        <span className="block text-[15px] font-semibold text-slate-900 md:text-sm md:font-bold">
                           {pm.label}
                         </span>
-                        <span className="block text-[11px] text-slate-500">
+                        <span className="mt-0.5 block text-xs leading-snug text-slate-500">
                           {pm.sub}
                         </span>
                       </div>
-                      {active && (
-                        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#128C7E]" />
-                      )}
+
+                      <div className="col-start-3 row-start-1 shrink-0 justify-self-end md:col-start-2 md:row-start-1">
+                        {pm.brandLogo}
+                      </div>
                     </button>
                   );
                 })}
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#128C7E]/20 bg-[#E6F4F1]/55 px-4 py-3 text-xs text-slate-700">
+                <p className="font-medium leading-relaxed">
+                  {paymentMethod === "COD" &&
+                    "Pay in cash at your doorstep when the courier delivers your parcel. No advance payment needed."}
+                  {paymentMethod === "BKASH" &&
+                    "You will be redirected to secure bKash checkout to confirm your payment with PIN & OTP."}
+                  {paymentMethod === "SSLCOMMERZ" &&
+                    "Supports VISA, Mastercard, Amex, Nagad, Rocket, Upay & Internet Banking via 256-bit SSL."}
+                </p>
+                <span className="shrink-0 font-extrabold text-[#0F766E]">
+                  Payable: {formatBdt(quoteTotals.totalAmount)}
+                </span>
               </div>
             </div>
           </div>
@@ -716,6 +1187,10 @@ export default function CheckoutPage() {
                     const sale = Number(item.variant.salePrice);
                     const maxStock =
                       item.variant.inventory?.quantityOnHand ?? item.quantity;
+                    const unitWg =
+                      item.variant.weightGrams ??
+                      item.variant.product.weightGrams ??
+                      0;
 
                     return (
                       <div
@@ -736,6 +1211,9 @@ export default function CheckoutPage() {
                             </p>
                             <p className="mt-0.5 text-[11px] text-slate-500">
                               {item.variant.title}
+                              {unitWg > 0
+                                ? ` • ${formatWeight(unitWg * item.quantity)}`
+                                : ""}
                             </p>
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                               <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white">
@@ -869,12 +1347,23 @@ export default function CheckoutPage() {
                       </span>
                     </div>
                   )}
+                  {quoteTotals.totalWeightGrams > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>Total Parcel Weight</span>
+                      <span className="font-semibold text-slate-900">
+                        {formatWeight(quoteTotals.totalWeightGrams)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-slate-600">
                     <span className="flex flex-col">
                       <span>Delivery Charge</span>
                       {activeZone && (
                         <span className="text-[11px] font-medium text-slate-400">
                           {activeZone.name}
+                          {quoteTotals.weightSurcharge > 0
+                            ? ` (Base ${formatBdt(quoteTotals.baseShippingFee)} + Weight ${formatBdt(quoteTotals.weightSurcharge)})`
+                            : ""}
                         </span>
                       )}
                     </span>
@@ -910,7 +1399,7 @@ export default function CheckoutPage() {
 
                   <button
                     type="submit"
-                    disabled={placingOrder}
+                    disabled={placingOrder || Boolean(quoteError)}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#F05C4F] to-[#ff6a5b] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#F05C4F]/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#F05C4F]/30 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                   >
                     {placingOrder ? (
@@ -932,6 +1421,49 @@ export default function CheckoutPage() {
             </div>
           </aside>
         </form>
+      </div>
+
+      <AddressFormModal
+        open={addrModalOpen}
+        editingAddress={editingAddress}
+        defaultRegion={deliveryRegion}
+        defaultCity={shippingCity}
+        defaultArea={shippingArea}
+        onClose={() => setAddrModalOpen(false)}
+        onSaved={(saved) => {
+          setInlineFormOpen(false);
+          applyAddressToForm(saved, zones);
+          initialAddressAppliedRef.current = true;
+        }}
+      />
+
+      {/* Sticky Mobile Checkout Action Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md shadow-[0_-8px_24px_rgba(15,23,42,0.08)] lg:hidden">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+          <div>
+            <span className="block text-[11px] font-semibold text-slate-500">
+              Total Payable ({totalCount} {totalCount === 1 ? "item" : "items"})
+            </span>
+            <span className="text-lg font-black text-[#F05C4F]">
+              {formatBdt(quoteTotals.totalAmount)}
+            </span>
+          </div>
+          <button
+            type="submit"
+            form="checkout-form"
+            disabled={placingOrder || Boolean(quoteError)}
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#F05C4F] to-[#ff6a5b] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#F05C4F]/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {placingOrder ? (
+              "Placing Order..."
+            ) : (
+              <>
+                <ArrowRightLogo className="h-4 w-4 shrink-0" />
+                <span>Confirm Order</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

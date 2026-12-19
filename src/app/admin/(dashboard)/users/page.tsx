@@ -4,6 +4,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import {
+  AdminTablePagination,
+  useClientPagination,
+} from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface StaffDto {
@@ -28,6 +32,15 @@ export default function AdminUsersPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [roleId, setRoleId] = useState("");
+  const {
+    page,
+    limit,
+    total,
+    totalPages,
+    paginatedItems: visibleUsers,
+    setPage,
+    setLimit,
+  } = useClientPagination(users, 25);
 
   const load = useCallback(async () => {
     if (!canRead) return;
@@ -178,7 +191,7 @@ export default function AdminUsersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
+                {visibleUsers.map((u) => (
                   <tr key={u.id}>
                     <td className="px-4 py-3">
                       <p className="font-bold text-slate-900">{u.name}</p>
@@ -219,6 +232,15 @@ export default function AdminUsersPage() {
               </table>
             </div>
           )}
+          <AdminTablePagination
+            page={page}
+            limit={limit}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+            itemLabel="staff users"
+          />
         </div>
       </div>
     </div>

@@ -116,6 +116,8 @@ model PasswordResetToken {
   id        String    @id @default(cuid())
   userId    String
   tokenHash String    @unique
+  otpHash   String?
+  attempts  Int       @default(0)
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
@@ -304,6 +306,7 @@ model Product {
   brandId          String?
   baseRegularPrice Decimal  @db.Decimal(12, 2)
   baseSalePrice    Decimal  @db.Decimal(12, 2)
+  weightGrams      Int      @default(0)
   ratingAvg        Decimal  @default(0) @db.Decimal(3, 2)
   reviewCount      Int      @default(0)
   isActive         Boolean  @default(true)
@@ -356,6 +359,7 @@ model ProductVariant {
   colorSwatchUrl String?
   regularPrice   Decimal  @db.Decimal(12, 2)
   salePrice      Decimal  @db.Decimal(12, 2)
+  weightGrams    Int?
   isDefault      Boolean  @default(false)
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
@@ -435,6 +439,10 @@ model ShippingMethod {
   name            String   // e.g. "Standard Delivery"
   code            String   @unique
   fee             Decimal  @db.Decimal(12, 2)
+  baseWeightGrams Int      @default(1000)
+  weightStepGrams Int      @default(1000)
+  extraWeightFee  Decimal  @default(0) @db.Decimal(12, 2)
+  maxWeightGrams  Int?
   freeShippingMin Decimal? @db.Decimal(12, 2)
   estimatedDays   String?  // e.g. "1-2 business days"
   isDefault       Boolean  @default(false)
@@ -524,6 +532,7 @@ model Order {
   productDiscount    Decimal       @default(0) @db.Decimal(12, 2)
   couponDiscount     Decimal       @default(0) @db.Decimal(12, 2)
   shippingFee        Decimal       @db.Decimal(12, 2)
+  totalWeightGrams   Int           @default(0)
   totalAmount        Decimal       @db.Decimal(12, 2)
   paymentMethod      PaymentMethod
   paymentStatus      PaymentStatus @default(UNPAID)
@@ -559,6 +568,7 @@ model OrderItem {
   imageUrl         String?
   unitRegularPrice Decimal @db.Decimal(12, 2)
   unitSalePrice    Decimal @db.Decimal(12, 2)
+  unitWeightGrams  Int     @default(0)
   quantity         Int
   lineTotal        Decimal @db.Decimal(12, 2)
 
@@ -767,6 +777,7 @@ model StoreSetting {
   seoDescription     String?
   socialLinks        Json?
   paymentConfig      Json?
+  emailConfig        Json?
   homepageConfig     Json?
   updatedAt          DateTime @updatedAt
 

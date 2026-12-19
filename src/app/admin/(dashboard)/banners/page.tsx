@@ -5,6 +5,10 @@ import { Edit2, Plus, Trash2 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminImageUpload } from "@/components/admin/AdminImageUpload";
+import {
+  AdminTablePagination,
+  useClientPagination,
+} from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface BannerDto {
@@ -38,6 +42,15 @@ export default function AdminBannersPage() {
   const [placement, setPlacement] = useState<"HERO" | "PROMO">("HERO");
   const [sortOrder, setSortOrder] = useState("0");
   const [isActive, setIsActive] = useState(true);
+  const {
+    page,
+    limit,
+    total,
+    totalPages,
+    paginatedItems: visibleBanners,
+    setPage,
+    setLimit,
+  } = useClientPagination(banners, 25);
 
   const load = useCallback(async () => {
     if (!canRead) return;
@@ -209,7 +222,7 @@ export default function AdminBannersPage() {
               No banners configured yet.
             </div>
           ) : (
-            banners.map((b) => (
+            visibleBanners.map((b) => (
               <div
                 key={b.id}
                 className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
@@ -270,6 +283,17 @@ export default function AdminBannersPage() {
               </div>
             ))
           )}
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <AdminTablePagination
+              page={page}
+              limit={limit}
+              total={total}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              onLimitChange={setLimit}
+              itemLabel="banners"
+            />
+          </div>
         </div>
       </div>
     </div>

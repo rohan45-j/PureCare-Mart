@@ -5,6 +5,7 @@ import { Eye, Search, X } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { formatBdt } from "@/lib/utils/format";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface CustomerRowDto {
@@ -48,6 +49,10 @@ export default function AdminCustomersPage() {
 
   const [customers, setCustomers] = useState<CustomerRowDto[]>([]);
   const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<CustomerDetailDto | null>(null);
 
@@ -55,14 +60,24 @@ export default function AdminCustomersPage() {
     if (!canRead) return;
     setLoading(true);
     try {
-      const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
-      const res = await fetch(`/api/admin/customers${qs}`, { cache: "no-store" });
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
+      if (q.trim()) params.set("q", q.trim());
+      const res = await fetch(`/api/admin/customers?${params.toString()}`, {
+        cache: "no-store",
+      });
       const json = await res.json();
-      if (res.ok && json.success) setCustomers(json.data ?? []);
+      if (res.ok && json.success) {
+        setCustomers(json.data ?? []);
+        setTotal(json.meta?.total ?? (json.data?.length ?? 0));
+        setTotalPages(json.meta?.totalPages ?? 1);
+      }
     } finally {
       setLoading(false);
     }
-  }, [canRead, q]);
+  }, [canRead, page, limit, q]);
 
   useEffect(() => {
     void load();
@@ -115,7 +130,10 @@ export default function AdminCustomersPage() {
         <input
           type="search"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search name, phone, or email..."
           className="w-full text-xs focus:outline-none"
         />
@@ -197,6 +215,16 @@ export default function AdminCustomersPage() {
             </table>
           </div>
         )}
+
+        <AdminTablePagination
+          page={page}
+          limit={limit}
+          total={total}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          itemLabel="customers"
+        />
       </div>
 
       {detail && (

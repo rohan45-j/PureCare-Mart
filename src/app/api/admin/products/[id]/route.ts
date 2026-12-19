@@ -25,6 +25,7 @@ const updateProductSchema = z.object({
   brandId: z.string().min(1).optional().nullable(),
   baseRegularPrice: z.coerce.number().positive().optional(),
   baseSalePrice: z.coerce.number().positive().optional(),
+  weightGrams: z.coerce.number().int().min(0).max(500000).optional(),
   isActive: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   metaTitle: z.string().trim().max(200).optional().nullable(),
@@ -116,6 +117,12 @@ export async function PATCH(
                 colorSwatchUrl: v.colorSwatchUrl || null,
                 regularPrice: toDecimal(v.regularPrice),
                 salePrice: toDecimal(v.salePrice),
+                weightGrams:
+                  v.weightGrams !== undefined
+                    ? v.weightGrams != null
+                      ? Math.max(0, Math.round(v.weightGrams))
+                      : null
+                    : undefined,
                 isDefault: v.isDefault ?? i === 0,
                 isActive: v.isActive ?? true,
               },
@@ -156,6 +163,8 @@ export async function PATCH(
                 colorSwatchUrl: v.colorSwatchUrl || null,
                 regularPrice: toDecimal(v.regularPrice),
                 salePrice: toDecimal(v.salePrice),
+                weightGrams:
+                  v.weightGrams != null ? Math.max(0, Math.round(v.weightGrams)) : null,
                 isDefault: v.isDefault ?? i === 0,
                 isActive: v.isActive ?? true,
               },
@@ -204,6 +213,9 @@ export async function PATCH(
             : {}),
           ...(parsed.baseSalePrice !== undefined
             ? { baseSalePrice: toDecimal(parsed.baseSalePrice) }
+            : {}),
+          ...(parsed.weightGrams !== undefined
+            ? { weightGrams: Math.max(0, Math.round(parsed.weightGrams)) }
             : {}),
           ...(parsed.isActive !== undefined ? { isActive: parsed.isActive } : {}),
           ...(parsed.isFeatured !== undefined

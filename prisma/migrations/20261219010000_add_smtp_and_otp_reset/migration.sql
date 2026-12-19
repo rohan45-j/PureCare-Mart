@@ -1,0 +1,6 @@
+ALTER TABLE "password_reset_tokens"
+ADD COLUMN IF NOT EXISTS "otpHash" TEXT,
+ADD COLUMN IF NOT EXISTS "attempts" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "store_settings"
+ADD COLUMN IF NOT EXISTS "emailConfig" JSONB;

@@ -20,6 +20,10 @@ import {
 } from "@/lib/utils/errors";
 import { createAdminNotification } from "./audit.service";
 import { evaluateCoupon, toDecimal } from "./coupon.service";
+import {
+  calculateWeightShippingFee,
+  formatWeight,
+} from "@/lib/shipping/weight-and-location";
 
 export interface CheckoutQuoteLine {
   variantId: string;
@@ -82,6 +86,7 @@ export async function calculateCheckoutQuote(params: {
   const variantMap = new Map(variants.map((v) => [v.id, v]));
   let subtotal = 0;
   let productDiscount = 0;
+  let totalWeightGrams = 0;
 
   const resolvedLines = params.items.map((line) => {
     const variant = variantMap.get(line.variantId);
@@ -98,14 +103,20 @@ export async function calculateCheckoutQuote(params: {
 
     const reg = Number(variant.regularPrice);
     const sale = Number(variant.salePrice);
+    const unitWeightGrams = Math.max(
+      0,
+      variant.weightGrams ?? variant.product.weightGrams ?? 0
+    );
     subtotal += reg * line.quantity;
     productDiscount += Math.max(0, reg - sale) * line.quantity;
+    totalWeightGrams += unitWeightGrams * line.quantity;
 
     return {
       variant,
       quantity: line.quantity,
       unitRegularPrice: reg,
       unitSalePrice: sale,
+      unitWeightGrams,
       lineTotal: sale * line.quantity,
     };
   });
@@ -127,19 +138,30 @@ export async function calculateCheckoutQuote(params: {
     params.shippingMethodId
   );
 
-  let shippingFee = Number(method.fee);
-  if (
-    method.freeShippingMin !== null &&
-    netMerchandise - (couponEval?.discountAmount ?? 0) >=
-      Number(method.freeShippingMin)
-  ) {
-    shippingFee = 0;
+  const netAfterCoupon = Math.max(
+    0,
+    netMerchandise - (couponEval?.discountAmount ?? 0)
+  );
+  const weightCalc = calculateWeightShippingFee({
+    baseFee: Number(method.fee),
+    freeShippingMin:
+      method.freeShippingMin !== null ? Number(method.freeShippingMin) : null,
+    netOrderAmount: netAfterCoupon,
+    totalWeightGrams,
+    baseWeightGrams: method.baseWeightGrams ?? 1000,
+    weightStepGrams: method.weightStepGrams ?? 1000,
+    extraWeightFee: Number(method.extraWeightFee ?? 0),
+    maxWeightGrams: method.maxWeightGrams ?? null,
+  });
+
+  if (weightCalc.exceededMaxWeight && method.maxWeightGrams != null) {
+    throw new BadRequestError(
+      `Total parcel weight (${formatWeight(totalWeightGrams)}) exceeds maximum allowed weight (${formatWeight(method.maxWeightGrams)}) for ${zone.name}`
+    );
   }
 
-  const totalAmount = Math.max(
-    0,
-    netMerchandise - (couponEval?.discountAmount ?? 0) + shippingFee
-  );
+  const shippingFee = weightCalc.shippingFee;
+  const totalAmount = Math.max(0, netAfterCoupon + shippingFee);
 
   return {
     lines: resolvedLines,
@@ -150,7 +172,10 @@ export async function calculateCheckoutQuote(params: {
       subtotal: Math.round(subtotal * 100) / 100,
       productDiscount: Math.round(productDiscount * 100) / 100,
       couponDiscount: couponEval?.discountAmount ?? 0,
-      shippingFee: Math.round(shippingFee * 100) / 100,
+      baseShippingFee: weightCalc.baseShippingFee,
+      weightSurcharge: weightCalc.weightSurcharge,
+      shippingFee,
+      totalWeightGrams,
       totalAmount: Math.round(totalAmount * 100) / 100,
     },
   };
@@ -306,6 +331,7 @@ export async function placeOrder(params: {
         productDiscount: toDecimal(quote.totals.productDiscount),
         couponDiscount: toDecimal(quote.totals.couponDiscount),
         shippingFee: toDecimal(quote.totals.shippingFee),
+        totalWeightGrams: quote.totals.totalWeightGrams,
         totalAmount: toDecimal(quote.totals.totalAmount),
         paymentMethod: params.paymentMethod,
         paymentStatus:
@@ -324,6 +350,7 @@ export async function placeOrder(params: {
             imageUrl: l.variant.product.images[0]?.url ?? null,
             unitRegularPrice: toDecimal(l.unitRegularPrice),
             unitSalePrice: toDecimal(l.unitSalePrice),
+            unitWeightGrams: l.unitWeightGrams,
             quantity: l.quantity,
             lineTotal: toDecimal(l.lineTotal),
           })),

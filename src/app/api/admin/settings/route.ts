@@ -9,6 +9,28 @@ import { getClientIp } from "@/lib/utils/rate-limit";
 import { storeSettingUpdateSchema } from "@/lib/validators/cms";
 import { recordAuditLog } from "@/services/audit.service";
 
+function sanitizeSettingsForAdminResponse<
+  T extends { emailConfig?: unknown },
+>(settings: T) {
+  const ec =
+    settings.emailConfig && typeof settings.emailConfig === "object"
+      ? (settings.emailConfig as Record<string, unknown>)
+      : null;
+
+  return {
+    ...settings,
+    emailConfig: ec
+      ? {
+          ...ec,
+          smtpPass: "",
+          hasSmtpPassword: Boolean(
+            typeof ec.smtpPass === "string" && ec.smtpPass.length > 0
+          ),
+        }
+      : null,
+  };
+}
+
 export async function GET() {
   try {
     await requireAdminPermission(PERMISSIONS.SETTINGS_READ);
@@ -17,7 +39,7 @@ export async function GET() {
       update: {},
       create: { id: "default" },
     });
-    return ok(settings);
+    return ok(sanitizeSettingsForAdminResponse(settings));
   } catch (error) {
     return handleApiError(error);
   }
@@ -33,6 +55,28 @@ export async function PATCH(request: Request) {
     const existing = await prisma.storeSetting.findUnique({
       where: { id: "default" },
     });
+
+    const existingEmailConfig =
+      existing?.emailConfig && typeof existing.emailConfig === "object"
+        ? (existing.emailConfig as Record<string, unknown>)
+        : {};
+
+    const nextEmailConfig =
+      parsed.emailConfig === null
+        ? Prisma.JsonNull
+        : parsed.emailConfig !== undefined
+          ? ({
+              ...existingEmailConfig,
+              ...parsed.emailConfig,
+              smtpPass:
+                parsed.emailConfig.smtpPass &&
+                parsed.emailConfig.smtpPass.trim().length > 0
+                  ? parsed.emailConfig.smtpPass
+                  : typeof existingEmailConfig.smtpPass === "string"
+                    ? existingEmailConfig.smtpPass
+                    : "",
+            } as Prisma.InputJsonValue)
+          : undefined;
 
     const existingHomepageConfig =
       existing?.homepageConfig && typeof existing.homepageConfig === "object"
@@ -142,6 +186,9 @@ export async function PATCH(request: Request) {
                   : (parsed.paymentConfig as Prisma.InputJsonValue),
             }
           : {}),
+        ...(nextEmailConfig !== undefined
+          ? { emailConfig: nextEmailConfig }
+          : {}),
         ...(nextHomepageConfig !== undefined
           ? { homepageConfig: nextHomepageConfig }
           : {}),
@@ -160,12 +207,12 @@ export async function PATCH(request: Request) {
       action: "STORE_SETTINGS_UPDATED",
       entityType: "StoreSetting",
       entityId: "default",
-      beforeData: existing,
-      afterData: updated,
+      beforeData: existing ? sanitizeSettingsForAdminResponse(existing) : null,
+      afterData: sanitizeSettingsForAdminResponse(updated),
       ipAddress: getClientIp(request),
     });
 
-    return ok(updated);
+    return ok(sanitizeSettingsForAdminResponse(updated));
   } catch (error) {
     return handleApiError(error);
   }

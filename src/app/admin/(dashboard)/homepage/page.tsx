@@ -17,6 +17,10 @@ import {
 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import {
+  AdminTablePagination,
+  useClientPagination,
+} from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 import { formatBdt } from "@/lib/utils/format";
 
@@ -119,6 +123,16 @@ export default function AdminHomepagePage() {
   const [maxItems, setMaxItems] = useState("10");
   const [isActive, setIsActive] = useState(true);
   const [selectedProducts, setSelectedProducts] = useState<PickerProductDto[]>([]);
+
+  const {
+    page: sectionsPage,
+    limit: sectionsLimit,
+    total: sectionsTotal,
+    totalPages: sectionsTotalPages,
+    paginatedItems: visibleSections,
+    setPage: setSectionsPage,
+    setLimit: setSectionsLimit,
+  } = useClientPagination(sections, 25);
 
   const selectedProductIds = selectedProducts.map((p) => p.id);
 
@@ -651,7 +665,7 @@ export default function AdminHomepagePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {sections.map((s) => (
+                {visibleSections.map((s) => (
                   <tr key={s.id}>
                     <td className="px-4 py-3 font-bold text-slate-900">
                       {s.title}
@@ -732,6 +746,15 @@ export default function AdminHomepagePage() {
               </table>
             </div>
           )}
+          <AdminTablePagination
+            page={sectionsPage}
+            limit={sectionsLimit}
+            total={sectionsTotal}
+            totalPages={sectionsTotalPages}
+            onPageChange={setSectionsPage}
+            onLimitChange={setSectionsLimit}
+            itemLabel="sections"
+          />
         </div>
       </div>
 

@@ -86,6 +86,18 @@ export async function PATCH(
           ...(d.name ? { name: d.name } : {}),
           ...(d.code ? { code: d.code } : {}),
           ...(d.fee !== undefined ? { fee: toDecimal(d.fee) } : {}),
+          ...(d.baseWeightGrams !== undefined
+            ? { baseWeightGrams: d.baseWeightGrams }
+            : {}),
+          ...(d.weightStepGrams !== undefined
+            ? { weightStepGrams: d.weightStepGrams }
+            : {}),
+          ...(d.extraWeightFee !== undefined
+            ? { extraWeightFee: toDecimal(d.extraWeightFee) }
+            : {}),
+          ...(d.maxWeightGrams !== undefined
+            ? { maxWeightGrams: d.maxWeightGrams ?? null }
+            : {}),
           ...(d.freeShippingMin !== undefined
             ? {
                 freeShippingMin:

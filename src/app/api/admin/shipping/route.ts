@@ -63,6 +63,10 @@ export async function POST(request: Request) {
         name: parsed.data.name,
         code: parsed.data.code,
         fee: toDecimal(parsed.data.fee),
+        baseWeightGrams: parsed.data.baseWeightGrams,
+        weightStepGrams: parsed.data.weightStepGrams,
+        extraWeightFee: toDecimal(parsed.data.extraWeightFee),
+        maxWeightGrams: parsed.data.maxWeightGrams ?? null,
         freeShippingMin:
           parsed.data.freeShippingMin != null
             ? toDecimal(parsed.data.freeShippingMin)

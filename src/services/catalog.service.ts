@@ -247,6 +247,7 @@ export async function createProductWithVariants(params: {
   brandId?: string | null;
   baseRegularPrice: number;
   baseSalePrice: number;
+  weightGrams?: number;
   isActive: boolean;
   isFeatured: boolean;
   metaTitle?: string | null;
@@ -267,6 +268,7 @@ export async function createProductWithVariants(params: {
     colorSwatchUrl?: string | null;
     regularPrice: number;
     salePrice: number;
+    weightGrams?: number | null;
     stockQty: number;
     lowStockThreshold: number;
     isDefault: boolean;
@@ -295,6 +297,7 @@ export async function createProductWithVariants(params: {
         brandId: params.brandId ?? null,
         baseRegularPrice: toDecimal(params.baseRegularPrice),
         baseSalePrice: toDecimal(params.baseSalePrice),
+        weightGrams: Math.max(0, Math.round(params.weightGrams ?? 0)),
         isActive: params.isActive,
         isFeatured: params.isFeatured,
         metaTitle: params.metaTitle ?? null,
@@ -331,6 +334,7 @@ export async function createProductWithVariants(params: {
           colorSwatchUrl: v.colorSwatchUrl || null,
           regularPrice: toDecimal(v.regularPrice),
           salePrice: toDecimal(v.salePrice),
+          weightGrams: v.weightGrams != null ? Math.max(0, Math.round(v.weightGrams)) : null,
           isDefault: v.isDefault ?? i === 0,
           isActive: v.isActive ?? true,
         },

@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   Heart,
+  MapPin,
   Menu,
   Search,
   ShoppingCart,
@@ -14,6 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { formatBdt } from "@/lib/utils/format";
+import { CartDrawer } from "./CartDrawer";
+import { LocationPickerModal } from "./LocationPickerModal";
 import { SafeImage } from "./SafeImage";
 import { useStorefront } from "./StorefrontProviders";
 
@@ -89,7 +92,22 @@ export function StorefrontHeader({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { summary, customer, wishlistIds } = useStorefront();
+  const {
+    summary,
+    customer,
+    wishlistIds,
+    deliveryLocation,
+    setLocationModalOpen,
+    setCartDrawerOpen,
+  } = useStorefront();
+
+  const locationDisplay = deliveryLocation
+    ? deliveryLocation.label
+      ? `${deliveryLocation.label} • ${deliveryLocation.area || deliveryLocation.city}`
+      : deliveryLocation.area
+        ? `${deliveryLocation.area}, ${deliveryLocation.city}`
+        : deliveryLocation.city
+    : "Select Location";
 
   const [query, setQuery] = useState("");
   const [typedHint, setTypedHint] = useState("");
@@ -98,10 +116,12 @@ export function StorefrontHeader({
   const [searching, setSearching] = useState(false);
   const [catDropdownOpen, setCatDropdownOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [expandedCatIds, setExpandedCatIds] = useState<Set<string>>(new Set());
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const [mobileScrolled, setMobileScrolled] = useState(false);
 
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const mobileSearchBoxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -159,10 +179,10 @@ export function StorefrontHeader({
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
-      if (
-        searchBoxRef.current &&
-        !searchBoxRef.current.contains(e.target as Node)
-      ) {
+      const target = e.target as Node;
+      const inDesktop = searchBoxRef.current?.contains(target);
+      const inMobile = mobileSearchBoxRef.current?.contains(target);
+      if (!inDesktop && !inMobile) {
         setSearchOpen(false);
       }
     }
@@ -266,6 +286,27 @@ export function StorefrontHeader({
                 className="h-[52px] w-auto max-w-[235px] object-contain lg:h-[60px]"
               />
             </Link>
+
+            {/* Arogga-style Location Selector Pill */}
+            <button
+              type="button"
+              onClick={() => setLocationModalOpen(true)}
+              className="hidden shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-left transition-all hover:border-[#128C7E] hover:bg-white lg:flex"
+              aria-label="Select delivery location"
+            >
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#E6F4F1] text-[#128C7E]">
+                <MapPin className="h-4 w-4" />
+              </span>
+              <div className="max-w-[140px]">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Deliver to
+                </span>
+                <span className="flex items-center gap-1 truncate text-xs font-bold text-slate-800">
+                  <span className="truncate">{locationDisplay}</span>
+                  <ChevronDown className="h-3 w-3 shrink-0 text-slate-400" />
+                </span>
+              </div>
+            </button>
 
             {/* Centered Search Bar with Live Autocomplete */}
             {settings.showSearchBar ? (
@@ -377,16 +418,17 @@ export function StorefrontHeader({
               )}
 
               {settings.showCartButton && (
-                <Link
-                  href="/cart"
+                <button
+                  type="button"
+                  onClick={() => setCartDrawerOpen(true)}
                   className="relative flex h-10 w-10 items-center justify-center rounded-xl text-[#222222] transition-all duration-200 hover:bg-slate-100 hover:text-[#F05C4F] active:scale-95"
-                  aria-label="Shopping Cart"
+                  aria-label="Open Shopping Cart"
                 >
                   <ShoppingCart className="h-5 w-5" />
                   <span className="absolute -right-0.5 top-0 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#F05C4F] px-1 text-[11px] font-bold text-white shadow-xs">
                     {summary.itemCount}
                   </span>
-                </Link>
+                </button>
               )}
 
               {settings.showAccountButton &&
@@ -485,8 +527,9 @@ export function StorefrontHeader({
           </div>
         </div>
 
-        {/* Mobile Header (< 768px) */}
+        {/* Mobile Header (< 768px) — Centered Larger Logo + Standard Search/Cart Bar */}
         <div className="md:hidden">
+          {/* Row 1: Centered Larger Brand Logo (collapses smoothly on scroll) */}
           <div
             className={`flex items-center justify-center overflow-hidden transition-all duration-200 ${
               mobileScrolled
@@ -503,134 +546,241 @@ export function StorefrontHeader({
             </Link>
           </div>
 
+          {/* Row 2: 3-Bar Categories + Search Bar (with live results) + Cart Drawer */}
           <div className="flex items-center gap-2 px-3 py-2">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              aria-label="Open navigation menu"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded text-[#222222]"
+              aria-label="Open categories menu"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#222222] active:scale-95"
             >
-              <Menu className="h-6 w-6" />
+              <Menu className="h-5 w-5" />
             </button>
 
-            <form
-              onSubmit={handleSearchSubmit}
-              className="flex h-9 flex-1 items-center overflow-hidden rounded-[4px] border border-[#F05C4F] bg-white pl-2.5"
-            >
-              <Search className="mr-1.5 h-4 w-4 shrink-0 text-[#F05C4F]" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={typedHint || " "}
-                aria-label="Search products"
-                className="h-full min-w-0 flex-1 text-xs text-[#222222] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="h-full shrink-0 bg-[#F05C4F] px-3 text-xs font-semibold text-white"
-              >
-                Search
-              </button>
-            </form>
+            {settings.showSearchBar ? (
+              <div ref={mobileSearchBoxRef} className="relative min-w-0 flex-1">
+                <form
+                  onSubmit={handleSearchSubmit}
+                  className="flex h-10 w-full items-center overflow-hidden rounded-xl border border-[#F05C4F]/85 bg-slate-50/70 pl-3 transition-all focus-within:border-[#F05C4F] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#F05C4F]/15"
+                >
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onFocus={() => hits.length > 0 && setSearchOpen(true)}
+                    placeholder={typedHint || "Search products..."}
+                    aria-label="Search products"
+                    className="h-full min-w-0 flex-1 bg-transparent text-xs text-[#222222] placeholder:text-slate-400 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Submit search"
+                    className="flex h-full w-10 shrink-0 items-center justify-center bg-[#F05C4F] text-white"
+                  >
+                    <Search className="h-4 w-4" />
+                  </button>
+                </form>
 
-            <Link
-              href="/cart"
-              aria-label="Cart"
-              className="relative flex h-9 w-9 shrink-0 items-center justify-center text-[#222222]"
-            >
-              <ShoppingCart className="h-5 w-5" />
-              <span className="absolute right-0 top-0 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F05C4F] px-1 text-[10px] font-bold text-white">
-                {summary.itemCount}
-              </span>
-            </Link>
+                {searchOpen && (
+                  <div className="animate-fade-up absolute left-0 right-0 top-[44px] z-[60] max-h-[360px] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl">
+                    {searching ? (
+                      <div className="p-4 text-center text-xs text-slate-500">
+                        Searching products...
+                      </div>
+                    ) : hits.length === 0 ? (
+                      <div className="p-4 text-center text-xs text-slate-500">
+                        No products matched &ldquo;{query}&rdquo;.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {hits.map((hit) => (
+                          <Link
+                            key={hit.id}
+                            href={`/product/${hit.slug}`}
+                            onClick={() => setSearchOpen(false)}
+                            className="flex items-center justify-between gap-2.5 px-3 py-2 hover:bg-slate-50"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <div className="h-10 w-10 shrink-0 overflow-hidden rounded border border-slate-100 bg-white">
+                                <SafeImage
+                                  src={hit.primaryImageUrl}
+                                  alt={hit.title}
+                                  className="h-full w-full object-contain p-0.5"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-[#222222]">
+                                  {hit.title}
+                                </p>
+                                <p className="text-[11px] text-slate-500">
+                                  {hit.categoryName}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="shrink-0 text-xs font-bold text-[#F05C4F]">
+                              {formatBdt(hit.salePrice, settings.currencySymbol)}
+                            </span>
+                          </Link>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={handleSearchSubmit}
+                          className="w-full bg-slate-50 px-3 py-2 text-center text-xs font-semibold text-[#128C7E]"
+                        >
+                          View all results →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex-1" />
+            )}
+
+            {settings.showCartButton && (
+              <button
+                type="button"
+                onClick={() => setCartDrawerOpen(true)}
+                aria-label="Open cart"
+                className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#222222] hover:bg-slate-100"
+              >
+                <ShoppingCart className="h-5 w-5" />
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F05C4F] px-1 text-[10px] font-bold text-white">
+                  {summary.itemCount}
+                </span>
+              </button>
+            )}
           </div>
+
+          {/* Row 3: Mobile Compact Location Bar */}
+          <button
+            type="button"
+            onClick={() => setLocationModalOpen(true)}
+            className="flex w-full items-center justify-between border-t border-slate-100 bg-slate-50/80 px-3 py-1.5 text-left text-xs"
+          >
+            <span className="flex min-w-0 items-center gap-1.5 text-slate-700">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#128C7E]" />
+              <span className="text-slate-500">Deliver to:</span>
+              <span className="truncate font-bold text-slate-900">
+                {locationDisplay}
+              </span>
+            </span>
+            <span className="shrink-0 font-bold text-[#128C7E]">Change</span>
+          </button>
         </div>
       </header>
 
-      {/* Mobile Slide-Over Menu & Category Drawer */}
+      {/* Mobile Slide-Over Categories Drawer (Categories Only with Images) */}
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-[100] flex md:hidden">
           <div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b px-4 py-3">
-              <span className="text-base font-bold text-[#F05C4F]">
-                {settings.storeName}
-              </span>
+          <aside className="relative z-10 flex h-full w-80 max-w-[86vw] flex-col bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
+              <div>
+                <span className="text-base font-extrabold text-slate-900">
+                  Categories
+                </span>
+                <p className="text-[11px] text-slate-500">
+                  Browse by category
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
-                aria-label="Close menu"
-                className="p-1 text-slate-500"
+                aria-label="Close categories"
+                className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-3">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                Categories
-              </p>
-              <div className="space-y-1">
-                {categories.map((cat) => (
-                  <div key={cat.id} className="border-b border-slate-100 pb-1.5">
-                    <Link
-                      href={`/categories/${cat.slug}`}
-                      className="flex items-center justify-between py-1.5 text-sm font-semibold text-[#222222]"
-                    >
-                      <span>{cat.name}</span>
-                      <ChevronRight className="h-4 w-4 text-slate-400" />
-                    </Link>
-                    {cat.children.length > 0 && (
-                      <div className="space-y-1 pl-3">
-                        {cat.children.map((sub) => (
+            <div className="flex-1 overflow-y-auto p-3">
+              {categories.length === 0 ? (
+                <p className="py-8 text-center text-xs text-slate-400">
+                  No categories available.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {categories.map((cat) => {
+                    const hasChildren = cat.children.length > 0;
+                    const expanded = expandedCatIds.has(cat.id);
+                    return (
+                      <div
+                        key={cat.id}
+                        className="overflow-hidden rounded-xl border border-slate-100 bg-white"
+                      >
+                        <div className="flex items-center justify-between gap-2 px-2.5 py-2">
                           <Link
-                            key={sub.id}
-                            href={`/categories/${sub.slug}`}
-                            className="block py-1 text-xs text-slate-600"
+                            href={`/categories/${cat.slug}`}
+                            onClick={() => setMobileDrawerOpen(false)}
+                            className="flex min-w-0 flex-1 items-center gap-3"
                           >
-                            • {sub.name}
+                            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 p-1">
+                              <SafeImage
+                                src={cat.iconUrl}
+                                alt={cat.name}
+                                className="h-full w-full object-contain"
+                              />
+                            </div>
+                            <span className="truncate text-sm font-bold text-slate-800">
+                              {cat.name}
+                            </span>
                           </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
 
-              <p className="mb-2 mt-5 text-xs font-bold uppercase tracking-wider text-slate-400">
-                Menu
-              </p>
-              <div className="space-y-1">
-                {headerMenus.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    className="block py-1.5 text-[15px] font-bold text-[#222222]"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-                <Link
-                  href="/my-wishlist"
-                  className="block py-1.5 text-[15px] font-bold text-[#222222]"
-                >
-                  Wishlist ({wishlistIds.size})
-                </Link>
-                <Link
-                  href={customer ? "/account" : "/login"}
-                  className="block py-1.5 text-[15px] font-bold text-[#128C7E]"
-                >
-                  {customer ? `Account (${customer.name})` : "Login / SignUp"}
-                </Link>
-              </div>
+                          {hasChildren ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedCatIds((prev) => {
+                                  const next = new Set(prev);
+                                  if (next.has(cat.id)) next.delete(cat.id);
+                                  else next.add(cat.id);
+                                  return next;
+                                })
+                              }
+                              aria-label={`Toggle ${cat.name} subcategories`}
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            >
+                              <ChevronDown
+                                className={`h-4 w-4 transition-transform duration-200 ${
+                                  expanded ? "rotate-180 text-[#128C7E]" : ""
+                                }`}
+                              />
+                            </button>
+                          ) : (
+                            <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
+                          )}
+                        </div>
+
+                        {hasChildren && expanded && (
+                          <div className="space-y-1 border-t border-slate-100 bg-slate-50/70 px-3 py-2 pl-14">
+                            {cat.children.map((sub) => (
+                              <Link
+                                key={sub.id}
+                                href={`/categories/${sub.slug}`}
+                                onClick={() => setMobileDrawerOpen(false)}
+                                className="block rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-white hover:text-[#F05C4F]"
+                              >
+                                {sub.name}
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </aside>
         </div>
       )}
+      <LocationPickerModal />
+      <CartDrawer />
     </>
   );
 }

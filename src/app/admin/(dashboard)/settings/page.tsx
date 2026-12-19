@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, RotateCcw, Save, ShoppingCart, Star } from "lucide-react";
+import { Heart, Mail, RotateCcw, Save, Send, ShoppingCart, Star } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminImageUpload } from "@/components/admin/AdminImageUpload";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 export default function AdminSettingsPage() {
@@ -61,6 +62,19 @@ export default function AdminSettingsPage() {
   const [instagram, setInstagram] = useState("");
   const [youtube, setYoutube] = useState("");
 
+  // Email & SMTP Config
+  const [emailProvider, setEmailProvider] = useState<"smtp" | "resend" | "console">("console");
+  const [smtpFromName, setSmtpFromName] = useState("PureCare Mart");
+  const [smtpFromEmail, setSmtpFromEmail] = useState("");
+  const [smtpHost, setSmtpHost] = useState("");
+  const [smtpPort, setSmtpPort] = useState("587");
+  const [smtpSecure, setSmtpSecure] = useState(false);
+  const [smtpUser, setSmtpUser] = useState("");
+  const [smtpPass, setSmtpPass] = useState("");
+  const [hasSmtpPassword, setHasSmtpPassword] = useState(false);
+  const [testEmailTo, setTestEmailTo] = useState("");
+  const [testingEmail, setTestingEmail] = useState(false);
+
   useEffect(() => {
     if (!canRead) return;
     fetch("/api/admin/settings", { cache: "no-store" })
@@ -111,11 +125,74 @@ export default function AdminSettingsPage() {
         setFacebook(soc.facebook ?? "");
         setInstagram(soc.instagram ?? "");
         setYoutube(soc.youtube ?? "");
+
+        const ec = (s.emailConfig as Record<string, unknown> | null) ?? null;
+        if (ec) {
+          if (
+            ec.provider === "smtp" ||
+            ec.provider === "resend" ||
+            ec.provider === "console"
+          ) {
+            setEmailProvider(ec.provider);
+          }
+          setSmtpFromName(
+            typeof ec.fromName === "string" && ec.fromName
+              ? ec.fromName
+              : s.storeName ?? "PureCare Mart"
+          );
+          setSmtpFromEmail(typeof ec.fromEmail === "string" ? ec.fromEmail : "");
+          setSmtpHost(typeof ec.smtpHost === "string" ? ec.smtpHost : "");
+          setSmtpPort(
+            typeof ec.smtpPort === "number" ? String(ec.smtpPort) : "587"
+          );
+          setSmtpSecure(Boolean(ec.smtpSecure));
+          setSmtpUser(typeof ec.smtpUser === "string" ? ec.smtpUser : "");
+          setHasSmtpPassword(Boolean(ec.hasSmtpPassword));
+          setSmtpPass("");
+        } else {
+          setSmtpFromName(s.storeName ?? "PureCare Mart");
+        }
+        setTestEmailTo(s.supportEmail ?? "");
       })
       .finally(() => setLoading(false));
   }, [canRead]);
 
   if (!canRead) return <AccessDeniedCard permission={PERMISSIONS.SETTINGS_READ} />;
+
+  async function handleTestEmail() {
+    if (!testEmailTo.trim()) {
+      notify("Enter a recipient email address to test", "error");
+      return;
+    }
+    setTestingEmail(true);
+    try {
+      const res = await fetch("/api/admin/settings/test-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          toEmail: testEmailTo.trim(),
+          emailConfig: {
+            provider: emailProvider,
+            fromName: smtpFromName,
+            fromEmail: smtpFromEmail,
+            smtpHost,
+            smtpPort: Number(smtpPort) || 587,
+            smtpSecure,
+            smtpUser,
+            ...(smtpPass.trim() ? { smtpPass } : {}),
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        notify(json.error?.message || "SMTP test failed", "error");
+        return;
+      }
+      notify(`Test email sent to ${testEmailTo.trim()} via ${json.data.provider}`);
+    } finally {
+      setTestingEmail(false);
+    }
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -167,10 +244,24 @@ export default function AdminSettingsPage() {
             ...(instagram ? { instagram } : {}),
             ...(youtube ? { youtube } : {}),
           },
+          emailConfig: {
+            provider: emailProvider,
+            fromName: smtpFromName,
+            fromEmail: smtpFromEmail,
+            smtpHost,
+            smtpPort: Number(smtpPort) || 587,
+            smtpSecure,
+            smtpUser,
+            ...(smtpPass.trim() ? { smtpPass } : {}),
+          },
         }),
       });
       const json = await res.json();
       if (res.ok && json.success) {
+        if (smtpPass.trim()) {
+          setHasSmtpPassword(true);
+          setSmtpPass("");
+        }
         notify("Storefront settings saved and cache invalidated");
         router.refresh();
       } else {
@@ -585,6 +676,183 @@ export default function AdminSettingsPage() {
                 className="h-9 rounded border px-3"
               />
             </div>
+          </div>
+
+          {/* Email & SMTP Configuration */}
+          <div className="space-y-4 border-t pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-[#128C7E]" />
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Email &amp; SMTP Configuration (Password Reset OTP &amp; Order Alerts)
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Configure SMTP credentials so customers receive 6-digit password reset OTPs and order emails
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                  emailProvider === "smtp"
+                    ? "bg-emerald-100 text-[#128C7E]"
+                    : emailProvider === "resend"
+                      ? "bg-blue-100 text-blue-700"
+                      : "bg-amber-100 text-amber-800"
+                }`}
+              >
+                {emailProvider === "smtp"
+                  ? "SMTP Active"
+                  : emailProvider === "resend"
+                    ? "Resend API"
+                    : "Console Mode (No real mail)"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div>
+                <label className="mb-1 block font-semibold">Email Provider</label>
+                <select
+                  value={emailProvider}
+                  onChange={(e) =>
+                    setEmailProvider(
+                      e.target.value as "smtp" | "resend" | "console"
+                    )
+                  }
+                  className="h-9 w-full rounded border px-2 font-semibold"
+                >
+                  <option value="smtp">SMTP (Gmail / Hostinger / Brevo / Custom)</option>
+                  <option value="resend">Resend API (RESEND_API_KEY env)</option>
+                  <option value="console">Console Log (Local Dev Only)</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold">Sender Name</label>
+                <input
+                  placeholder="PureCare Mart"
+                  value={smtpFromName}
+                  onChange={(e) => setSmtpFromName(e.target.value)}
+                  className="h-9 w-full rounded border px-3"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold">Sender From Email</label>
+                <input
+                  type="email"
+                  placeholder="no-reply@yourdomain.com"
+                  value={smtpFromEmail}
+                  onChange={(e) => setSmtpFromEmail(e.target.value)}
+                  className="h-9 w-full rounded border px-3"
+                />
+              </div>
+            </div>
+
+            {emailProvider === "smtp" && (
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+                  <div className="md:col-span-2">
+                    <label className="mb-1 block font-semibold">SMTP Host *</label>
+                    <input
+                      placeholder="e.g. smtp.gmail.com"
+                      value={smtpHost}
+                      onChange={(e) => setSmtpHost(e.target.value)}
+                      className="h-9 w-full rounded border bg-white px-3"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold">SMTP Port *</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="65535"
+                      placeholder="587"
+                      value={smtpPort}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSmtpPort(val);
+                        if (val === "465") setSmtpSecure(true);
+                        else if (val === "587") setSmtpSecure(false);
+                      }}
+                      className="h-9 w-full rounded border bg-white px-3"
+                    />
+                  </div>
+                  <div className="flex items-end pb-1.5">
+                    <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={smtpSecure}
+                        onChange={(e) => setSmtpSecure(e.target.checked)}
+                        className="accent-[#128C7E]"
+                      />
+                      <span>Use SSL/TLS (465)</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold">
+                      SMTP Username / Email
+                    </label>
+                    <input
+                      placeholder="your-email@gmail.com"
+                      value={smtpUser}
+                      onChange={(e) => setSmtpUser(e.target.value)}
+                      className="h-9 w-full rounded border bg-white px-3"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold">
+                      SMTP Password / App Password{" "}
+                      {hasSmtpPassword && (
+                        <span className="font-normal text-[#128C7E]">
+                          (Saved — leave blank to keep existing)
+                        </span>
+                      )}
+                    </label>
+                    <PasswordInput
+                      autoComplete="new-password"
+                      placeholder={
+                        hasSmtpPassword
+                          ? "•••••••••••• (saved)"
+                          : "Enter SMTP password or Gmail App Password"
+                      }
+                      value={smtpPass}
+                      onChange={(e) => setSmtpPass(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-slate-500">
+                  <b>Tip for Gmail:</b> Enable 2-Step Verification and generate a 16-character{" "}
+                  <b>App Password</b>, then use Host <code>smtp.gmail.com</code>, Port{" "}
+                  <code>587</code> (STARTTLS) or <code>465</code> (SSL/TLS).
+                </p>
+
+                {canWrite && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                    <input
+                      type="email"
+                      placeholder="Test recipient email..."
+                      value={testEmailTo}
+                      onChange={(e) => setTestEmailTo(e.target.value)}
+                      className="h-9 w-64 rounded border bg-white px-3"
+                    />
+                    <button
+                      type="button"
+                      disabled={testingEmail}
+                      onClick={() => void handleTestEmail()}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#128C7E] px-4 font-bold text-white hover:bg-[#0e7367] disabled:opacity-60"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>
+                        {testingEmail ? "Sending Test..." : "Test SMTP & Send Email"}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* SEO */}

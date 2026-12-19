@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
+  Edit2,
   Heart,
   KeyRound,
   Lock,
@@ -19,26 +20,20 @@ import {
   User,
 } from "lucide-react";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { useStorefront } from "@/components/storefront/StorefrontProviders";
-
-interface AddressDto {
-  id: string;
-  label: string;
-  recipientName: string;
-  phone: string;
-  addressLine: string;
-  city: string;
-  isDefault: boolean;
-}
+import { AddressFormModal } from "@/components/storefront/AddressFormModal";
+import {
+  useStorefront,
+  type SavedAddressDto,
+} from "@/components/storefront/StorefrontProviders";
 
 export default function CustomerAccountPage() {
   const router = useRouter();
-  const { refreshAuth, notify } = useStorefront();
+  const { refreshAuth, refreshAddresses, notify } = useStorefront();
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [addresses, setAddresses] = useState<AddressDto[]>([]);
+  const [addresses, setAddresses] = useState<SavedAddressDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -47,11 +42,8 @@ export default function CustomerAccountPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
 
-  const [addrFormOpen, setAddrFormOpen] = useState(false);
-  const [addrLabel, setAddrLabel] = useState("Home");
-  const [addrLine, setAddrLine] = useState("");
-  const [addrCity, setAddrCity] = useState("Dhaka");
-  const [savingAddress, setSavingAddress] = useState(false);
+  const [addrModalOpen, setAddrModalOpen] = useState(false);
+  const [editingAddr, setEditingAddr] = useState<SavedAddressDto | null>(null);
 
   async function loadProfile() {
     setLoading(true);
@@ -129,33 +121,15 @@ export default function CustomerAccountPage() {
     }
   }
 
-  async function handleAddAddress(e: React.FormEvent) {
-    e.preventDefault();
-    setSavingAddress(true);
-    try {
-      const res = await fetch("/api/account/addresses", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          label: addrLabel,
-          recipientName: name,
-          phone,
-          addressLine: addrLine,
-          city: addrCity,
-          isDefault: addresses.length === 0,
-        }),
-      });
-      const json = await res.json();
-      if (res.ok && json.success) {
-        setAddrLine("");
-        setAddrFormOpen(false);
-        await loadProfile();
-        notify("Address saved");
-      } else {
-        notify(json.error?.message || "Failed to save address", "error");
-      }
-    } finally {
-      setSavingAddress(false);
+  async function handleSetDefaultAddress(id: string) {
+    const res = await fetch("/api/account/addresses", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, isDefault: true }),
+    });
+    if (res.ok) {
+      await Promise.all([loadProfile(), refreshAddresses()]);
+      notify("Default delivery address updated");
     }
   }
 
@@ -165,7 +139,7 @@ export default function CustomerAccountPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     });
-    await loadProfile();
+    await Promise.all([loadProfile(), refreshAddresses()]);
     notify("Address removed");
   }
 
@@ -452,63 +426,16 @@ export default function CustomerAccountPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setAddrFormOpen((v) => !v)}
+                onClick={() => {
+                  setEditingAddr(null);
+                  setAddrModalOpen(true);
+                }}
                 className="inline-flex items-center gap-1 rounded-xl bg-[#F05C4F] px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition-all duration-200 hover:bg-[#df4d40] active:scale-95"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Address</span>
               </button>
             </div>
-
-            {addrFormOpen && (
-              <form
-                onSubmit={handleAddAddress}
-                className="animate-fade-up mb-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4"
-              >
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Label (Home / Office)"
-                    value={addrLabel}
-                    onChange={(e) => setAddrLabel(e.target.value)}
-                    className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs focus:border-[#128C7E] focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    required
-                    placeholder="City"
-                    value={addrCity}
-                    onChange={(e) => setAddrCity(e.target.value)}
-                    className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs focus:border-[#128C7E] focus:outline-none"
-                  />
-                </div>
-                <textarea
-                  required
-                  rows={2}
-                  placeholder="Complete street address, house, road..."
-                  value={addrLine}
-                  onChange={(e) => setAddrLine(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white p-3 text-xs focus:border-[#128C7E] focus:outline-none"
-                />
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAddrFormOpen(false)}
-                    className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingAddress}
-                    className="rounded-lg bg-[#128C7E] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#0e7367] disabled:opacity-60"
-                  >
-                    {savingAddress ? "Saving..." : "Save Address"}
-                  </button>
-                </div>
-              </form>
-            )}
 
             {addresses.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center">
@@ -517,7 +444,7 @@ export default function CustomerAccountPage() {
                   No saved addresses yet.
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
-                  Add a home or office delivery address for one-click checkout.
+                  Add Home, Office, or Hometown delivery addresses for 1-click checkout.
                 </p>
               </div>
             ) : (
@@ -528,7 +455,7 @@ export default function CustomerAccountPage() {
                     className="group flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 transition-all duration-200 hover:border-[#128C7E]/40 hover:shadow-sm"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold text-slate-900">
                           {addr.label}
                         </span>
@@ -538,21 +465,44 @@ export default function CustomerAccountPage() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                        {addr.addressLine}, {addr.city}
+                      <p className="mt-1 text-xs font-semibold text-slate-700">
+                        {addr.recipientName} • {addr.phone}
                       </p>
-                      <p className="mt-1 text-xs font-medium text-slate-500">
-                        {addr.phone}
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                        {addr.addressLine}
+                        {addr.area ? `, ${addr.area}` : ""}, {addr.city}
                       </p>
+                      {!addr.isDefault && (
+                        <button
+                          type="button"
+                          onClick={() => void handleSetDefaultAddress(addr.id)}
+                          className="mt-2 text-[11px] font-bold text-[#128C7E] hover:underline"
+                        >
+                          Set as Default
+                        </button>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteAddress(addr.id)}
-                      aria-label="Delete address"
-                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingAddr(addr);
+                          setAddrModalOpen(true);
+                        }}
+                        aria-label="Edit address"
+                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#128C7E]"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteAddress(addr.id)}
+                        aria-label="Delete address"
+                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -560,6 +510,16 @@ export default function CustomerAccountPage() {
           </div>
         </div>
       </div>
+
+      <AddressFormModal
+        open={addrModalOpen}
+        editingAddress={editingAddr}
+        onClose={() => setAddrModalOpen(false)}
+        onSaved={() => {
+          void loadProfile();
+          void refreshAddresses();
+        }}
+      />
     </div>
   );
 }

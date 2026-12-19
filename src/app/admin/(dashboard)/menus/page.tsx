@@ -4,6 +4,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Edit2, Plus, Trash2 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import {
+  AdminTablePagination,
+  useClientPagination,
+} from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface MenuDto {
@@ -30,6 +34,15 @@ export default function AdminMenusPage() {
   const [href, setHref] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
   const [isActive, setIsActive] = useState(true);
+  const {
+    page,
+    limit,
+    total,
+    totalPages,
+    paginatedItems: visibleMenus,
+    setPage,
+    setLimit,
+  } = useClientPagination(menus, 25);
 
   const load = useCallback(async () => {
     if (!canRead) return;
@@ -182,7 +195,7 @@ export default function AdminMenusPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {menus.map((m) => (
+                {visibleMenus.map((m) => (
                   <tr key={m.id}>
                     <td className="px-4 py-3 font-semibold text-slate-500">
                       {m.location}
@@ -236,6 +249,15 @@ export default function AdminMenusPage() {
               </table>
             </div>
           )}
+          <AdminTablePagination
+            page={page}
+            limit={limit}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+            itemLabel="menu links"
+          />
         </div>
       </div>
     </div>

@@ -8,11 +8,16 @@ import React, {
   useState,
 } from "react";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
+import {
+  inferZoneCodeFromCity,
+  type SavedDeliveryLocation,
+} from "@/lib/shipping/weight-and-location";
 
 export interface CartVariantProduct {
   id: string;
   title: string;
   slug: string;
+  weightGrams?: number;
   category: { name: string; slug: string };
   images: Array<{ url: string; altText?: string | null }>;
 }
@@ -28,6 +33,7 @@ export interface CartItemDto {
     title: string;
     size?: string | null;
     colorName?: string | null;
+    weightGrams?: number | null;
     regularPrice: string | number;
     salePrice: string | number;
     inventory?: { quantityOnHand: number } | null;
@@ -51,6 +57,19 @@ export interface CustomerSessionDto {
   email: string | null;
 }
 
+export interface SavedAddressDto {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  addressLine: string;
+  city: string;
+  area: string | null;
+  isDefault: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 interface ToastMessage {
   id: number;
   type: "success" | "error";
@@ -65,9 +84,23 @@ interface StorefrontContextValue {
   wishlistIds: Set<string>;
   storePrimaryColor: string;
   storeSecondaryColor: string;
+  deliveryLocation: SavedDeliveryLocation | null;
+  savedAddresses: SavedAddressDto[];
+  addressesLoaded: boolean;
+  locationModalOpen: boolean;
+  setLocationModalOpen: (open: boolean) => void;
+  cartDrawerOpen: boolean;
+  setCartDrawerOpen: (open: boolean) => void;
+  setDeliveryLocation: (loc: SavedDeliveryLocation | null) => void;
+  refreshAddresses: () => Promise<SavedAddressDto[]>;
+  saveGuestAddresses: (list: SavedAddressDto[]) => void;
   refreshCart: () => Promise<void>;
   refreshAuth: () => Promise<void>;
-  addToCart: (variantId: string, quantity?: number) => Promise<boolean>;
+  addToCart: (
+    variantId: string,
+    quantity?: number,
+    options?: { openDrawer?: boolean }
+  ) => Promise<boolean>;
   updateCartItem: (
     itemId: string,
     patch: { quantity?: number; selected?: boolean }
@@ -85,6 +118,9 @@ const emptySummary: CartSummaryDto = {
   total: 0,
 };
 
+const LOCATION_STORAGE_KEY = "purecare_delivery_location";
+const GUEST_ADDR_STORAGE_KEY = "purecare_guest_addresses";
+
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
 
 export function StorefrontProviders({
@@ -99,14 +135,62 @@ export function StorefrontProviders({
   const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
   const [storePrimaryColor, setStorePrimaryColor] = useState("#F05C4F");
   const [storeSecondaryColor, setStoreSecondaryColor] = useState("#128C7E");
+  const [deliveryLocation, setDeliveryLocationState] =
+    useState<SavedDeliveryLocation | null>(null);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddressDto[]>([]);
+  const [addressesLoaded, setAddressesLoaded] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  const notify = useCallback((text: string, type: "success" | "error" = "success") => {
-    const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev, { id, type, text }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3500);
+  const notify = useCallback(
+    (text: string, type: "success" | "error" = "success") => {
+      const id = Date.now() + Math.random();
+      setToasts((prev) => [...prev, { id, type, text }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3500);
+    },
+    []
+  );
+
+  const setDeliveryLocation = useCallback(
+    (loc: SavedDeliveryLocation | null) => {
+      setDeliveryLocationState(loc);
+      try {
+        if (loc) {
+          localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(loc));
+        } else {
+          localStorage.removeItem(LOCATION_STORAGE_KEY);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    },
+    []
+  );
+
+  const saveGuestAddresses = useCallback((list: SavedAddressDto[]) => {
+    setSavedAddresses(list);
+    try {
+      localStorage.setItem(GUEST_ADDR_STORAGE_KEY, JSON.stringify(list));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const rawLoc = localStorage.getItem(LOCATION_STORAGE_KEY);
+      if (rawLoc) {
+        const parsed = JSON.parse(rawLoc) as SavedDeliveryLocation;
+        if (parsed?.city) {
+          setDeliveryLocationState(parsed);
+        }
+      }
+    } catch {
+      // ignore
+    }
   }, []);
 
   const refreshSettings = useCallback(async () => {
@@ -123,7 +207,6 @@ export function StorefrontProviders({
         if (typeof document !== "undefined") {
           document.documentElement.style.setProperty("--shop-primary", primary);
           document.documentElement.style.setProperty("--shop-secondary", secondary);
-          // Derived hover colors (darker via opacity fallback handled in CSS)
           document.documentElement.style.setProperty(
             "--shop-primary-hover",
             primary
@@ -166,6 +249,63 @@ export function StorefrontProviders({
     }
   }, []);
 
+  const refreshAddresses = useCallback(async (): Promise<SavedAddressDto[]> => {
+    try {
+      const res = await fetch("/api/account/addresses", { cache: "no-store" });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          const list: SavedAddressDto[] = json.data;
+          setSavedAddresses(list);
+          setAddressesLoaded(true);
+          if (list.length > 0) {
+            setDeliveryLocationState((prev) => {
+              if (prev?.city) return prev;
+              const def = list[0];
+              const nextLoc: SavedDeliveryLocation = {
+                region: inferZoneCodeFromCity(def.city),
+                city: def.city,
+                area: def.area,
+                addressId: def.id,
+                label: def.label,
+              };
+              try {
+                localStorage.setItem(
+                  LOCATION_STORAGE_KEY,
+                  JSON.stringify(nextLoc)
+                );
+              } catch {
+                // ignore
+              }
+              return nextLoc;
+            });
+          }
+          return list;
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    // Fallback for guest users: load locally saved addresses
+    try {
+      const raw = localStorage.getItem(GUEST_ADDR_STORAGE_KEY);
+      if (raw) {
+        const guestList = JSON.parse(raw) as SavedAddressDto[];
+        if (Array.isArray(guestList)) {
+          setSavedAddresses(guestList);
+          setAddressesLoaded(true);
+          return guestList;
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    setAddressesLoaded(true);
+    return [];
+  }, []);
+
   const refreshAuth = useCallback(async () => {
     try {
       const res = await fetch("/api/auth/me", { cache: "no-store" });
@@ -175,7 +315,10 @@ export function StorefrontProviders({
       setCustomer(cust);
 
       if (cust) {
-        const wRes = await fetch("/api/account/wishlist", { cache: "no-store" });
+        const [wRes] = await Promise.all([
+          fetch("/api/account/wishlist", { cache: "no-store" }),
+          refreshAddresses(),
+        ]);
         if (wRes.ok) {
           const wJson = await wRes.json();
           if (wJson.success && Array.isArray(wJson.data)) {
@@ -191,11 +334,12 @@ export function StorefrontProviders({
         } catch {
           // ignore
         }
+        await refreshAddresses();
       }
     } catch {
       // ignore network error
     }
-  }, []);
+  }, [refreshAddresses]);
 
   useEffect(() => {
     void refreshCart();
@@ -204,7 +348,11 @@ export function StorefrontProviders({
   }, [refreshCart, refreshAuth, refreshSettings]);
 
   const addToCart = useCallback(
-    async (variantId: string, quantity = 1) => {
+    async (
+      variantId: string,
+      quantity = 1,
+      options?: { openDrawer?: boolean }
+    ) => {
       try {
         const res = await fetch("/api/cart/items", {
           method: "POST",
@@ -219,6 +367,9 @@ export function StorefrontProviders({
         setItems(json.data.items ?? []);
         setSummary(json.data.summary ?? emptySummary);
         notify("Added to cart");
+        if (options?.openDrawer !== false) {
+          setCartDrawerOpen(true);
+        }
         return true;
       } catch {
         notify("Network error while adding to cart", "error");
@@ -296,7 +447,10 @@ export function StorefrontProviders({
           notify("Saved to wishlist");
         }
         try {
-          localStorage.setItem("purecare_wishlist", JSON.stringify(Array.from(next)));
+          localStorage.setItem(
+            "purecare_wishlist",
+            JSON.stringify(Array.from(next))
+          );
         } catch {
           // ignore
         }
@@ -316,6 +470,16 @@ export function StorefrontProviders({
         wishlistIds,
         storePrimaryColor,
         storeSecondaryColor,
+        deliveryLocation,
+        savedAddresses,
+        addressesLoaded,
+        locationModalOpen,
+        setLocationModalOpen,
+        cartDrawerOpen,
+        setCartDrawerOpen,
+        setDeliveryLocation,
+        refreshAddresses,
+        saveGuestAddresses,
         refreshCart,
         refreshAuth,
         addToCart,

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { formatBdt } from "@/lib/utils/format";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
 
 interface PaymentTxDto {
@@ -28,6 +29,10 @@ export default function AdminPaymentsPage() {
   const canSettingsWrite = hasPermission(PERMISSIONS.SETTINGS_WRITE);
 
   const [txs, setTxs] = useState<PaymentTxDto[]>([]);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const [codEnabled, setCodEnabled] = useState(true);
@@ -38,12 +43,20 @@ export default function AdminPaymentsPage() {
     if (!canRead) return;
     setLoading(true);
     try {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
       const [payRes, setRes] = await Promise.all([
-        fetch("/api/admin/payments", { cache: "no-store" }),
+        fetch(`/api/admin/payments?${params.toString()}`, { cache: "no-store" }),
         fetch("/api/admin/settings", { cache: "no-store" }).catch(() => null),
       ]);
       const payJson = await payRes.json();
-      if (payRes.ok && payJson.success) setTxs(payJson.data ?? []);
+      if (payRes.ok && payJson.success) {
+        setTxs(payJson.data ?? []);
+        setTotal(payJson.meta?.total ?? (payJson.data?.length ?? 0));
+        setTotalPages(payJson.meta?.totalPages ?? 1);
+      }
 
       if (setRes && setRes.ok) {
         const setJson = await setRes.json();
@@ -57,7 +70,7 @@ export default function AdminPaymentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [canRead]);
+  }, [canRead, page, limit]);
 
   useEffect(() => {
     void load();
@@ -221,6 +234,16 @@ export default function AdminPaymentsPage() {
             </table>
           </div>
         )}
+
+        <AdminTablePagination
+          page={page}
+          limit={limit}
+          total={total}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          itemLabel="transactions"
+        />
       </div>
     </div>
   );
