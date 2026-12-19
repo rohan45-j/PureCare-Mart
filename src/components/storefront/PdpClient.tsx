@@ -521,8 +521,10 @@ export function PdpClient({
           )}
 
           {product.variants.length > 1 &&
-            uniqueSizes.length === 0 &&
-            uniqueColors.length === 0 && (
+            ((uniqueSizes.length === 0 && uniqueColors.length === 0) ||
+              product.variants.some((v) => !v.size && !v.colorName) ||
+              (uniqueColors.length > 0 && product.variants.some((v) => !v.colorName)) ||
+              (uniqueSizes.length > 0 && product.variants.some((v) => !v.size))) && (
               <div className="mt-5">
                 <p className="mb-2 text-sm font-semibold text-[#333333]">
                   Select Pack / Option:

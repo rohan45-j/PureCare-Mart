@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#FFFFFF"/>
+  
+      <path d="M88 115 L312 115 L292 310 C290 322 278 330 264 330 L136 330 C122 330 110 322 108 310 Z" fill="#CCFBF1" stroke="#0D9488" stroke-width="5"/>
+      <rect x="76" y="92" width="248" height="28" rx="12" fill="#0D9488"/>
+      <rect x="100" y="165" width="200" height="90" rx="10" fill="#0D9488"/>
+    
+  <rect x="242" y="46" width="96" height="28" rx="14" fill="#0D9488"/>
+  <text x="290" y="64" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="800" fill="#FFFFFF">160 PCS</text>
+  <text x="200" y="118" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="800" fill="#0D9488">BabyCare</text>
+  <text x="200" y="190" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="900" fill="#FFFFFF">REFILL TUB</text>
+  <text x="200" y="220" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" opacity="0.95">Hospital Pack 160</text>
+</svg>
