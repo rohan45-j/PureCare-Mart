@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Edit2, Plus, Save, Scale, Trash2, Truck, X } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { ChevronDown, Edit2, Plus, Save, Scale, SlidersHorizontal, Trash2, Truck, X } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import {
   calculateWeightShippingFee,
@@ -101,6 +101,8 @@ function QuickWeightRateCard({
   onChange: (next: QuickZoneConfigForm) => void;
   onSave: (e: React.FormEvent) => void;
 }) {
+  const [showMore, setShowMore] = useState(false);
+
   const baseFee = Number(form.fee) || 0;
   const baseWeightGrams = Math.max(0, Math.round((Number(form.baseWeightKg) || 0) * 1000));
   const weightStepGrams = Math.max(1, Math.round((Number(form.weightStepKg) || 1) * 1000));
@@ -108,17 +110,33 @@ function QuickWeightRateCard({
   const maxWeightGrams = form.maxWeightKg.trim()
     ? Math.max(1, Math.round(Number(form.maxWeightKg) * 1000))
     : null;
+  const isInside = badge === "INSIDE_DHAKA";
 
-  const sampleWeights = [
+  const step1 = calculateWeightShippingFee({
+    baseFee,
+    freeShippingMin: null,
+    netOrderAmount: 0,
+    totalWeightGrams: baseWeightGrams + weightStepGrams,
     baseWeightGrams,
-    baseWeightGrams + Math.round(weightStepGrams * 0.5),
-    baseWeightGrams + weightStepGrams * 2,
-  ];
+    weightStepGrams,
+    extraWeightFee,
+    maxWeightGrams,
+  });
+  const step2 = calculateWeightShippingFee({
+    baseFee,
+    freeShippingMin: null,
+    netOrderAmount: 0,
+    totalWeightGrams: baseWeightGrams + weightStepGrams * 2,
+    baseWeightGrams,
+    weightStepGrams,
+    extraWeightFee,
+    maxWeightGrams,
+  });
 
   return (
     <form
       onSubmit={onSave}
-      className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-xs"
+      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-xs"
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2.5">
@@ -130,7 +148,7 @@ function QuickWeightRateCard({
           <div>
             <h3 className="text-sm font-bold text-slate-900">{title}</h3>
             <p className="text-[11px] text-slate-500">
-              {form.zoneName} • {form.methodName}
+              {form.zoneName} • {form.estimatedDays || "Standard delivery"}
             </p>
           </div>
         </div>
@@ -139,150 +157,256 @@ function QuickWeightRateCard({
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-            Base Charge (৳) *
-          </label>
-          <input
-            required
-            type="number"
-            min="0"
-            step="0.01"
-            disabled={!canWrite}
-            value={form.fee}
-            onChange={(e) => onChange({ ...form, fee: e.target.value })}
-            className="h-9 w-full rounded-lg border border-slate-300 px-3 font-bold text-[#F05C4F]"
-          />
+      {/* Rule 1: Base Weight & Price + Rule 2: Extra Weight-Wise Price */}
+      <div className="space-y-3">
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
+          <p className="mb-2 text-[11px] font-bold text-slate-800">
+            1. Base Delivery Price (up to starting weight)
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-medium text-slate-600">Up to</span>
+            <div className="flex items-center gap-1">
+              <input
+                required
+                type="number"
+                min="0"
+                step="0.1"
+                disabled={!canWrite}
+                aria-label={`${title} base weight kg`}
+                value={form.baseWeightKg}
+                onChange={(e) =>
+                  onChange({ ...form, baseWeightKg: e.target.value })
+                }
+                className="h-9 w-20 rounded-lg border border-slate-300 bg-white px-2.5 text-center font-bold text-slate-900"
+              />
+              <span className="text-[11px] font-semibold text-slate-500">kg</span>
+            </div>
+            <span className="text-[11px] font-medium text-slate-600">→ Fee</span>
+            <div className="flex items-center gap-1">
+              <span className="text-xs font-bold text-slate-500">৳</span>
+              <input
+                required
+                type="number"
+                min="0"
+                step="0.01"
+                disabled={!canWrite}
+                aria-label={`${title} base delivery fee`}
+                value={form.fee}
+                onChange={(e) => onChange({ ...form, fee: e.target.value })}
+                className="h-9 w-24 rounded-lg border border-slate-300 bg-white px-2.5 text-center font-bold text-[#F05C4F]"
+              />
+            </div>
+          </div>
         </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-            Min / Base Weight (kg) *
-          </label>
-          <input
-            required
-            type="number"
-            min="0"
-            step="0.1"
-            disabled={!canWrite}
-            value={form.baseWeightKg}
-            onChange={(e) => onChange({ ...form, baseWeightKg: e.target.value })}
-            className="h-9 w-full rounded-lg border border-slate-300 px-3"
-          />
-          <span className="mt-0.5 block text-[10px] text-slate-400">
-            Up to {formatWeight(baseWeightGrams)} in base fee
-          </span>
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-            Per Weight Step (kg) *
-          </label>
-          <input
-            required
-            type="number"
-            min="0.1"
-            step="0.1"
-            disabled={!canWrite}
-            value={form.weightStepKg}
-            onChange={(e) => onChange({ ...form, weightStepKg: e.target.value })}
-            className="h-9 w-full rounded-lg border border-slate-300 px-3"
-          />
-          <span className="mt-0.5 block text-[10px] text-slate-400">
-            Step: {formatWeight(weightStepGrams)}
-          </span>
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-            Rate Per Extra Weight (৳) *
-          </label>
-          <input
-            required
-            type="number"
-            min="0"
-            step="0.01"
-            disabled={!canWrite}
-            value={form.extraWeightFee}
-            onChange={(e) => onChange({ ...form, extraWeightFee: e.target.value })}
-            className="h-9 w-full rounded-lg border border-slate-300 px-3 font-bold text-[#128C7E]"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-            Max Allowed Weight (kg)
-          </label>
-          <input
-            type="number"
-            min="0.1"
-            step="0.1"
-            placeholder="Unlimited"
-            disabled={!canWrite}
-            value={form.maxWeightKg}
-            onChange={(e) => onChange({ ...form, maxWeightKg: e.target.value })}
-            className="h-9 w-full rounded-lg border border-slate-300 px-3"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-            Free Shipping Min (৳)
-          </label>
-          <input
-            type="number"
-            min="1"
-            placeholder="None"
-            disabled={!canWrite}
-            value={form.freeShippingMin}
-            onChange={(e) =>
-              onChange({ ...form, freeShippingMin: e.target.value })
-            }
-            className="h-9 w-full rounded-lg border border-slate-300 px-3"
-          />
-        </div>
-      </div>
 
-      <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
-        <span className="font-bold text-slate-700">Live Rate Preview: </span>
-        {sampleWeights.map((wg, idx) => {
-          const calc = calculateWeightShippingFee({
-            baseFee,
-            freeShippingMin: null,
-            netOrderAmount: 0,
-            totalWeightGrams: wg,
-            baseWeightGrams,
-            weightStepGrams,
-            extraWeightFee,
-            maxWeightGrams,
-          });
-          return (
-            <span key={idx}>
-              {idx > 0 && " • "}
-              {formatWeight(wg)}:{" "}
-              <b className="text-slate-900">
-                {calc.exceededMaxWeight ? "Over max" : formatBdt(calc.shippingFee)}
-              </b>
+        <div className="rounded-xl border border-[#128C7E]/25 bg-[#E6F4F1]/40 p-3">
+          <p className="mb-2 text-[11px] font-bold text-slate-800">
+            2. Extra Weight-Wise Price (added when order is heavier)
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-medium text-slate-600">
+              For each extra
             </span>
-          );
-        })}
+            <div className="flex items-center gap-1">
+              <input
+                required
+                type="number"
+                min="0.1"
+                step="0.1"
+                disabled={!canWrite}
+                aria-label={`${title} extra weight step kg`}
+                value={form.weightStepKg}
+                onChange={(e) =>
+                  onChange({ ...form, weightStepKg: e.target.value })
+                }
+                className="h-9 w-20 rounded-lg border border-slate-300 bg-white px-2.5 text-center font-bold text-slate-900"
+              />
+              <span className="text-[11px] font-semibold text-slate-500">kg</span>
+            </div>
+            <span className="text-[11px] font-medium text-slate-600">
+              → Add +
+            </span>
+            <div className="flex items-center gap-1">
+              <span className="text-xs font-bold text-slate-500">৳</span>
+              <input
+                required
+                type="number"
+                min="0"
+                step="0.01"
+                disabled={!canWrite}
+                aria-label={`${title} extra weight price`}
+                value={form.extraWeightFee}
+                onChange={(e) =>
+                  onChange({ ...form, extraWeightFee: e.target.value })
+                }
+                className="h-9 w-24 rounded-lg border border-[#128C7E]/50 bg-white px-2.5 text-center font-bold text-[#128C7E]"
+              />
+            </div>
+          </div>
+          {extraWeightFee === 0 && (
+            <p className="mt-2 text-[10px] font-semibold text-amber-700">
+              Currently ৳0 — enter a value above 0 (e.g. 20) to charge more as weight increases.
+            </p>
+          )}
+        </div>
       </div>
 
-      {canWrite && (
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <input
-            type="text"
-            placeholder="Estimated delivery (e.g. 1-2 business days)"
-            value={form.estimatedDays}
-            onChange={(e) => onChange({ ...form, estimatedDays: e.target.value })}
-            className="h-9 flex-1 rounded-lg border border-slate-200 px-3 text-[11px]"
+      {/* Single Clean 1-Line Live Rule Summary */}
+      <div className="rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600">
+        {extraWeightFee > 0 ? (
+          <span>
+            Up to <b>{formatWeight(baseWeightGrams)}</b>:{" "}
+            <b className="text-slate-900">{formatBdt(baseFee)}</b>
+            {" • "}
+            Each extra <b>{formatWeight(weightStepGrams)}</b>:{" "}
+            <b className="text-[#128C7E]">+{formatBdt(extraWeightFee)}</b>
+            {" "}
+            <span className="text-slate-400">
+              ({formatWeight(baseWeightGrams + weightStepGrams)} ={" "}
+              {step1.exceededMaxWeight ? "Over max" : formatBdt(step1.shippingFee)},{" "}
+              {formatWeight(baseWeightGrams + weightStepGrams * 2)} ={" "}
+              {step2.exceededMaxWeight ? "Over max" : formatBdt(step2.shippingFee)})
+            </span>
+          </span>
+        ) : (
+          <span>
+            Flat delivery charge: <b className="text-slate-900">{formatBdt(baseFee)}</b>{" "}
+            (no extra weight fee)
+          </span>
+        )}
+        {form.freeShippingMin.trim() && (
+          <span className="ml-1.5 font-semibold text-[#128C7E]">
+            • Free over {formatBdt(Number(form.freeShippingMin))}
+          </span>
+        )}
+      </div>
+
+      {/* Collapsible Advanced Options & Presets */}
+      {showMore && (
+        <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+          {canWrite && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Presets:
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...form,
+                    fee: isInside ? "60" : "120",
+                    baseWeightKg: "1",
+                    weightStepKg: "1",
+                    extraWeightFee: isInside ? "20" : "30",
+                  })
+                }
+                className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:border-[#128C7E] hover:text-[#128C7E]"
+              >
+                Courier 1kg ({isInside ? "৳60 + ৳20/kg" : "৳120 + ৳30/kg"})
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...form,
+                    fee: isInside ? "50" : "100",
+                    baseWeightKg: "0.5",
+                    weightStepKg: "0.5",
+                    extraWeightFee: isInside ? "15" : "25",
+                  })
+                }
+                className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:border-[#128C7E] hover:text-[#128C7E]"
+              >
+                500g Slab ({isInside ? "৳50 + ৳15/500g" : "৳100 + ৳25/500g"})
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...form,
+                    fee: isInside ? "60" : "120",
+                    extraWeightFee: "0",
+                  })
+                }
+                className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:border-[#128C7E] hover:text-[#128C7E]"
+              >
+                Flat Rate (৳0 extra)
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Max Weight (kg)
+              </label>
+              <input
+                type="number"
+                min="0.1"
+                step="0.1"
+                placeholder="Unlimited"
+                disabled={!canWrite}
+                value={form.maxWeightKg}
+                onChange={(e) => onChange({ ...form, maxWeightKg: e.target.value })}
+                className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Free Shipping Min (৳)
+              </label>
+              <input
+                type="number"
+                min="1"
+                placeholder="None"
+                disabled={!canWrite}
+                value={form.freeShippingMin}
+                onChange={(e) =>
+                  onChange({ ...form, freeShippingMin: e.target.value })
+                }
+                className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Estimated Delivery
+              </label>
+              <input
+                type="text"
+                placeholder="1-2 business days"
+                disabled={!canWrite}
+                value={form.estimatedDays}
+                onChange={(e) => onChange({ ...form, estimatedDays: e.target.value })}
+                className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <button
+          type="button"
+          onClick={() => setShowMore((s) => !s)}
+          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-[#128C7E]"
+        >
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform ${showMore ? "rotate-180" : ""}`}
           />
+          <span>{showMore ? "Hide extra options" : "Presets, Free Min & Max Weight"}</span>
+        </button>
+
+        {canWrite && (
           <button
             type="submit"
             disabled={saving}
             className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#128C7E] px-4 font-bold text-white transition-colors hover:bg-[#0e7367] disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" />
-            <span>{saving ? "Saving..." : "Save Config"}</span>
+            <span>{saving ? "Saving..." : "Save Rates"}</span>
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </form>
   );
 }
@@ -300,6 +424,11 @@ export default function AdminShippingPage() {
   const [outsideForm, setOutsideForm] = useState<QuickZoneConfigForm | null>(null);
   const [savingInside, setSavingInside] = useState(false);
   const [savingOutside, setSavingOutside] = useState(false);
+  const [showSimulator, setShowSimulator] = useState(false);
+  const [addZoneModalOpen, setAddZoneModalOpen] = useState(false);
+  const [addMethodModalOpen, setAddMethodModalOpen] = useState(false);
+  const [simWeightKg, setSimWeightKg] = useState("1.5");
+  const [simSubtotal, setSimSubtotal] = useState("1200");
 
   const [zoneName, setZoneName] = useState("");
   const [zoneCode, setZoneCode] = useState("");
@@ -349,8 +478,17 @@ export default function AdminShippingPage() {
         setZones(list);
         if (!methodZoneId && list[0]) setMethodZoneId(list[0].id);
 
-        const insideZone = list.find((z) => z.code === "INSIDE_DHAKA");
-        const outsideZone = list.find((z) => z.code === "OUTSIDE_DHAKA");
+        const insideZone =
+          list.find((z) => z.code.trim().toUpperCase() === "INSIDE_DHAKA") ??
+          list.find(
+            (z) =>
+              z.name.toLowerCase().includes("inside") ||
+              (z.name.toLowerCase().includes("dhaka") &&
+                !z.name.toLowerCase().includes("outside"))
+          );
+        const outsideZone =
+          list.find((z) => z.code.trim().toUpperCase() === "OUTSIDE_DHAKA") ??
+          list.find((z) => z.name.toLowerCase().includes("outside"));
         setInsideForm(toQuickConfigForm(insideZone));
         setOutsideForm(toQuickConfigForm(outsideZone));
       }
@@ -362,11 +500,6 @@ export default function AdminShippingPage() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  const hasQuickConfigs = useMemo(
-    () => Boolean(insideForm || outsideForm),
-    [insideForm, outsideForm]
-  );
 
   const {
     page: zonesPage,
@@ -426,6 +559,76 @@ export default function AdminShippingPage() {
     }
   }
 
+  async function initializeRegionConfig(region: "INSIDE_DHAKA" | "OUTSIDE_DHAKA") {
+    const isInside = region === "INSIDE_DHAKA";
+    const setBusy = isInside ? setSavingInside : setSavingOutside;
+    setBusy(true);
+    try {
+      let zone = zones.find(
+        (z) =>
+          z.code.trim().toUpperCase() === region ||
+          (isInside
+            ? z.name.toLowerCase().includes("inside") ||
+              (z.name.toLowerCase().includes("dhaka") &&
+                !z.name.toLowerCase().includes("outside"))
+            : z.name.toLowerCase().includes("outside"))
+      );
+
+      if (!zone) {
+        const zRes = await fetch("/api/admin/shipping", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: "zone",
+            data: {
+              name: isInside ? "Inside Dhaka" : "Outside Dhaka",
+              code: region,
+              isDefault: isInside,
+              isActive: true,
+            },
+          }),
+        });
+        const zJson = await zRes.json();
+        if (!zRes.ok || !zJson.success) {
+          notify(zJson.error?.message || "Failed to initialize zone", "error");
+          return;
+        }
+        zone = { ...zJson.data, methods: [] };
+      }
+
+      const mRes = await fetch("/api/admin/shipping", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "method",
+          data: {
+            shippingZoneId: zone!.id,
+            name: isInside ? "Standard Inside Dhaka" : "Standard Outside Dhaka",
+            code: isInside ? "STD_INSIDE_DHAKA" : "STD_OUTSIDE_DHAKA",
+            fee: isInside ? 60 : 120,
+            baseWeightGrams: 1000,
+            weightStepGrams: 1000,
+            extraWeightFee: isInside ? 20 : 30,
+            maxWeightGrams: null,
+            freeShippingMin: isInside ? 2000 : 3500,
+            estimatedDays: isInside ? "1-2 business days" : "2-4 business days",
+            isDefault: true,
+            isActive: true,
+          },
+        }),
+      });
+      const mJson = await mRes.json();
+      if (!mRes.ok || !mJson.success) {
+        notify(mJson.error?.message || "Failed to initialize rate", "error");
+        return;
+      }
+      notify(`${isInside ? "Inside Dhaka" : "Outside Dhaka"} weight rate created`);
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function addZone(e: React.FormEvent) {
     e.preventDefault();
     const res = await fetch("/api/admin/shipping", {
@@ -441,6 +644,7 @@ export default function AdminShippingPage() {
       notify("Delivery zone created");
       setZoneName("");
       setZoneCode("");
+      setAddZoneModalOpen(false);
       await load();
     } else {
       notify(json.error?.message || "Failed to create zone", "error");
@@ -482,6 +686,7 @@ export default function AdminShippingPage() {
       notify("Shipping method added");
       setMethodName("");
       setMethodCode("");
+      setAddMethodModalOpen(false);
       await load();
     } else {
       notify(json.error?.message || "Failed to create method", "error");
@@ -612,270 +817,297 @@ export default function AdminShippingPage() {
     const res = await fetch(`/api/admin/shipping/${id}?kind=method`, {
       method: "DELETE",
     });
-    if (res.ok) {
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success) {
       notify("Shipping method deleted");
       await load();
+    } else {
+      notify(json?.error?.message || "Failed to delete shipping method", "error");
     }
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Shipping Zones &amp; Weight-Based Delivery Rates
-        </h1>
-        <p className="text-xs text-slate-500">
-          Configure Inside Dhaka &amp; Outside Dhaka base charges, minimum included weight, per-weight surcharge rates, and free shipping thresholds
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Delivery &amp; Weight-Based Rates
+          </h1>
+          <p className="text-xs text-slate-500">
+            Set Inside Dhaka &amp; Outside Dhaka delivery charges and optional extra fees by weight
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {(insideForm || outsideForm) && (
+            <button
+              type="button"
+              onClick={() => setShowSimulator((s) => !s)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3.5 font-semibold transition-colors ${
+                showSimulator
+                  ? "border-[#128C7E] bg-[#E6F4F1] text-[#128C7E]"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{showSimulator ? "Hide Rate Tester" : "Test Weight Rate"}</span>
+            </button>
+          )}
+          {canWrite && (
+            <>
+              <button
+                type="button"
+                onClick={() => setAddZoneModalOpen(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 font-semibold text-slate-700 hover:border-[#128C7E] hover:text-[#128C7E]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Zone</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAddMethodModalOpen(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F05C4F] px-3.5 font-bold text-white hover:bg-[#df4d40]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Method</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Standard Weight-Based Rate Configuration for Inside & Outside Dhaka */}
-      {hasQuickConfigs && (
-        <section className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Scale className="h-4 w-4 text-[#128C7E]" />
-            <h2 className="text-sm font-bold text-slate-900">
-              Standard Weight-Based Delivery Configuration (Inside Dhaka &amp; Outside Dhaka)
-            </h2>
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Scale className="h-4 w-4 text-[#128C7E]" />
+          <h2 className="text-sm font-bold text-slate-900">
+            Standard Weight-Based Delivery Configuration (Inside Dhaka &amp; Outside Dhaka)
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          {insideForm ? (
+            <QuickWeightRateCard
+              title="Inside Dhaka Delivery Rates"
+              badge="INSIDE_DHAKA"
+              accentClass="bg-[#128C7E]"
+              form={insideForm}
+              canWrite={canWrite}
+              saving={savingInside}
+              onChange={setInsideForm}
+              onSave={(e) => {
+                e.preventDefault();
+                void saveQuickConfig(insideForm, setSavingInside, "Inside Dhaka");
+              }}
+            />
+          ) : (
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-xs">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Inside Dhaka Delivery Rates
+                </h3>
+                <p className="mt-1 text-slate-500">
+                  No Inside Dhaka weight-based rate method is configured yet. Click below to initialize standard Inside Dhaka weight pricing.
+                </p>
+              </div>
+              {canWrite && (
+                <button
+                  type="button"
+                  disabled={savingInside}
+                  onClick={() => void initializeRegionConfig("INSIDE_DHAKA")}
+                  className="inline-flex h-9 w-fit items-center gap-1.5 rounded-lg bg-[#128C7E] px-4 font-bold text-white hover:bg-[#0e7367] disabled:opacity-60"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>
+                    {savingInside ? "Initializing..." : "Setup Inside Dhaka Weight Rate"}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {outsideForm ? (
+            <QuickWeightRateCard
+              title="Outside Dhaka Delivery Rates"
+              badge="OUTSIDE_DHAKA"
+              accentClass="bg-[#F05C4F]"
+              form={outsideForm}
+              canWrite={canWrite}
+              saving={savingOutside}
+              onChange={setOutsideForm}
+              onSave={(e) => {
+                e.preventDefault();
+                void saveQuickConfig(
+                  outsideForm,
+                  setSavingOutside,
+                  "Outside Dhaka"
+                );
+              }}
+            />
+          ) : (
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-xs">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Outside Dhaka Delivery Rates
+                </h3>
+                <p className="mt-1 text-slate-500">
+                  No Outside Dhaka weight-based rate method is configured yet. Click below to initialize standard Outside Dhaka weight pricing.
+                </p>
+              </div>
+              {canWrite && (
+                <button
+                  type="button"
+                  disabled={savingOutside}
+                  onClick={() => void initializeRegionConfig("OUTSIDE_DHAKA")}
+                  className="inline-flex h-9 w-fit items-center gap-1.5 rounded-lg bg-[#F05C4F] px-4 font-bold text-white hover:bg-[#df4d40] disabled:opacity-60"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>
+                    {savingOutside ? "Initializing..." : "Setup Outside Dhaka Weight Rate"}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Collapsible Interactive Weight-Wise Delivery Charge Simulator */}
+      {showSimulator && (insideForm || outsideForm) && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                Weight-Wise Delivery Charge Simulator
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Test any parcel weight and order amount to verify how Inside Dhaka vs Outside Dhaka charges change
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {["0.5", "1", "1.5", "2", "3", "5"].map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => setSimWeightKg(w)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    simWeightKg === w
+                      ? "border-[#128C7E] bg-[#128C7E] text-white"
+                      : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300"
+                  }`}
+                >
+                  {Number(w) < 1 ? `${Number(w) * 1000} g` : `${w} kg`}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            {insideForm && (
-              <QuickWeightRateCard
-                title="Inside Dhaka Delivery Rates"
-                badge="INSIDE_DHAKA"
-                accentClass="bg-[#128C7E]"
-                form={insideForm}
-                canWrite={canWrite}
-                saving={savingInside}
-                onChange={setInsideForm}
-                onSave={(e) => {
-                  e.preventDefault();
-                  void saveQuickConfig(insideForm, setSavingInside, "Inside Dhaka");
-                }}
+
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Test Parcel Weight (kg)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.1"
+                value={simWeightKg}
+                onChange={(e) => setSimWeightKg(e.target.value)}
+                className="h-9 w-full rounded-lg border border-slate-300 px-3 font-bold"
               />
-            )}
-            {outsideForm && (
-              <QuickWeightRateCard
-                title="Outside Dhaka Delivery Rates"
-                badge="OUTSIDE_DHAKA"
-                accentClass="bg-[#F05C4F]"
-                form={outsideForm}
-                canWrite={canWrite}
-                saving={savingOutside}
-                onChange={setOutsideForm}
-                onSave={(e) => {
-                  e.preventDefault();
-                  void saveQuickConfig(
-                    outsideForm,
-                    setSavingOutside,
-                    "Outside Dhaka"
-                  );
-                }}
+              <span className="mt-0.5 block text-[10px] text-slate-400">
+                = {formatWeight(Math.max(0, Math.round((Number(simWeightKg) || 0) * 1000)))}
+              </span>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Test Order Subtotal (৳)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="50"
+                value={simSubtotal}
+                onChange={(e) => setSimSubtotal(e.target.value)}
+                className="h-9 w-full rounded-lg border border-slate-300 px-3"
               />
-            )}
+            </div>
+
+            {[
+              { label: "Inside Dhaka Total", cfg: insideForm, accent: "text-[#128C7E]" },
+              { label: "Outside Dhaka Total", cfg: outsideForm, accent: "text-[#F05C4F]" },
+            ].map((item) => {
+              if (!item.cfg) {
+                return (
+                  <div
+                    key={item.label}
+                    className="flex flex-col justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3.5 py-2.5"
+                  >
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      {item.label}
+                    </span>
+                    <span className="text-xs text-slate-400">Not configured</span>
+                  </div>
+                );
+              }
+              const simGrams = Math.max(
+                0,
+                Math.round((Number(simWeightKg) || 0) * 1000)
+              );
+              const res = calculateWeightShippingFee({
+                baseFee: Number(item.cfg.fee) || 0,
+                freeShippingMin: item.cfg.freeShippingMin.trim()
+                  ? Number(item.cfg.freeShippingMin)
+                  : null,
+                netOrderAmount: Math.max(0, Number(simSubtotal) || 0),
+                totalWeightGrams: simGrams,
+                baseWeightGrams: Math.max(
+                  0,
+                  Math.round((Number(item.cfg.baseWeightKg) || 0) * 1000)
+                ),
+                weightStepGrams: Math.max(
+                  1,
+                  Math.round((Number(item.cfg.weightStepKg) || 1) * 1000)
+                ),
+                extraWeightFee: Math.max(0, Number(item.cfg.extraWeightFee) || 0),
+                maxWeightGrams: item.cfg.maxWeightKg.trim()
+                  ? Math.max(1, Math.round(Number(item.cfg.maxWeightKg) * 1000))
+                  : null,
+              });
+              return (
+                <div
+                  key={item.label}
+                  className="flex flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5"
+                >
+                  <span className="text-[11px] font-semibold text-slate-600">
+                    {item.label}
+                  </span>
+                  <span className={`text-lg font-black ${item.accent}`}>
+                    {res.exceededMaxWeight
+                      ? "Exceeds Max Limit"
+                      : res.isFreeShipping
+                        ? "FREE (৳0)"
+                        : formatBdt(res.shippingFee)}
+                  </span>
+                  {!res.exceededMaxWeight && !res.isFreeShipping && (
+                    <span className="text-[10px] text-slate-500">
+                      Base {formatBdt(res.baseShippingFee)} + Weight{" "}
+                      {formatBdt(res.weightSurcharge)}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
 
-      {canWrite && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <form
-            onSubmit={addZone}
-            className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 text-xs shadow-xs"
-          >
-            <h2 className="text-sm font-bold text-slate-900">
-              Add Delivery Zone
-            </h2>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Zone Name *
-                </label>
-                <input
-                  required
-                  placeholder="e.g. Chattogram"
-                  value={zoneName}
-                  onChange={(e) => setZoneName(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Zone Code *
-                </label>
-                <input
-                  required
-                  placeholder="e.g. CHATTOGRAM"
-                  value={zoneCode}
-                  onChange={(e) => setZoneCode(e.target.value.toUpperCase())}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3 uppercase"
-                />
-              </div>
-            </div>
-            <button
-              type="submit"
-              className="flex items-center gap-1.5 rounded-lg bg-[#128C7E] px-4 py-2 font-bold text-white transition-colors hover:bg-[#0e7367]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Create Zone</span>
-            </button>
-          </form>
-
-          <form
-            onSubmit={addMethod}
-            className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 text-xs shadow-xs"
-          >
-            <h2 className="text-sm font-bold text-slate-900">
-              Add Shipping Method
-            </h2>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Delivery Zone *
-                </label>
-                <select
-                  required
-                  value={methodZoneId}
-                  onChange={(e) => setMethodZoneId(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-2"
-                >
-                  {zones.map((z) => (
-                    <option key={z.id} value={z.id}>
-                      {z.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Method Name *
-                </label>
-                <input
-                  required
-                  placeholder="e.g. Same Day Express"
-                  value={methodName}
-                  onChange={(e) => setMethodName(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Method Code *
-                </label>
-                <input
-                  required
-                  placeholder="e.g. EXPRESS_DHK"
-                  value={methodCode}
-                  onChange={(e) => setMethodCode(e.target.value.toUpperCase())}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3 uppercase"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Base Fee (৳) *
-                </label>
-                <input
-                  required
-                  type="number"
-                  min="0"
-                  placeholder="80"
-                  value={fee}
-                  onChange={(e) => setFee(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Min Weight (kg) *
-                </label>
-                <input
-                  required
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={baseWeightKg}
-                  onChange={(e) => setBaseWeightKg(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Weight Step (kg) *
-                </label>
-                <input
-                  required
-                  type="number"
-                  min="0.1"
-                  step="0.1"
-                  value={weightStepKg}
-                  onChange={(e) => setWeightStepKg(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Extra Weight Rate (৳)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={extraWeightFee}
-                  onChange={(e) => setExtraWeightFee(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Max Weight (kg)
-                </label>
-                <input
-                  type="number"
-                  min="0.1"
-                  step="0.1"
-                  placeholder="Unlimited"
-                  value={maxWeightKg}
-                  onChange={(e) => setMaxWeightKg(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Free Shipping Min (৳)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="Optional (e.g. 2000)"
-                  value={freeMin}
-                  onChange={(e) => setFreeMin(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3"
-                />
-              </div>
-              <div className="sm:col-span-3">
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Estimated Delivery
-                </label>
-                <input
-                  placeholder="e.g. 1-2 business days"
-                  value={eta}
-                  onChange={(e) => setEta(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-300 px-3"
-                />
-              </div>
-            </div>
-            <button
-              type="submit"
-              className="flex items-center gap-1.5 rounded-lg bg-[#F05C4F] px-4 py-2 font-bold text-white transition-colors hover:bg-[#df4d40]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Method</span>
-            </button>
-          </form>
-        </div>
-      )}
-
+      {/* Section Header for All Zones & Methods */}
       <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-900">
+            All Delivery Zones &amp; Methods ({zonesTotal})
+          </h2>
+        </div>
         {loading ? (
           <div className="rounded-xl border bg-white p-8 text-center text-sm text-slate-500">
             Loading shipping settings...
@@ -1277,6 +1509,240 @@ export default function AdminShippingPage() {
                   className="rounded-lg bg-[#128C7E] px-5 py-2 font-bold text-white hover:bg-[#0e7367] disabled:opacity-60"
                 >
                   {savingZone ? "Saving..." : "Save Zone"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Delivery Zone Modal */}
+      {addZoneModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 text-xs shadow-2xl">
+            <div className="mb-4 flex items-center justify-between border-b pb-3">
+              <h2 className="text-base font-bold text-slate-900">
+                Add Delivery Zone
+              </h2>
+              <button
+                type="button"
+                onClick={() => setAddZoneModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={addZone} className="space-y-3">
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">
+                  Zone Name *
+                </label>
+                <input
+                  required
+                  placeholder="e.g. Chattogram"
+                  value={zoneName}
+                  onChange={(e) => setZoneName(e.target.value)}
+                  className="h-9 w-full rounded-lg border border-slate-300 px-3"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">
+                  Zone Code *
+                </label>
+                <input
+                  required
+                  placeholder="e.g. CHATTOGRAM"
+                  value={zoneCode}
+                  onChange={(e) => setZoneCode(e.target.value.toUpperCase())}
+                  className="h-9 w-full rounded-lg border border-slate-300 px-3 uppercase"
+                />
+              </div>
+              <div className="flex justify-end gap-2 border-t pt-3">
+                <button
+                  type="button"
+                  onClick={() => setAddZoneModalOpen(false)}
+                  className="rounded-lg border px-4 py-2 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#128C7E] px-5 py-2 font-bold text-white hover:bg-[#0e7367]"
+                >
+                  Create Zone
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Shipping Method Modal */}
+      {addMethodModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 text-xs shadow-2xl">
+            <div className="mb-4 flex items-center justify-between border-b pb-3">
+              <h2 className="text-base font-bold text-slate-900">
+                Add Shipping Method
+              </h2>
+              <button
+                type="button"
+                onClick={() => setAddMethodModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={addMethod} className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Delivery Zone *
+                  </label>
+                  <select
+                    required
+                    value={methodZoneId}
+                    onChange={(e) => setMethodZoneId(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-2.5"
+                  >
+                    {zones.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Method Name *
+                  </label>
+                  <input
+                    required
+                    placeholder="e.g. Same Day Express"
+                    value={methodName}
+                    onChange={(e) => setMethodName(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Method Code *
+                  </label>
+                  <input
+                    required
+                    placeholder="e.g. EXPRESS_DHK"
+                    value={methodCode}
+                    onChange={(e) => setMethodCode(e.target.value.toUpperCase())}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-3 uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Base Fee (৳) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    placeholder="80"
+                    value={fee}
+                    onChange={(e) => setFee(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Included Weight (kg) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={baseWeightKg}
+                    onChange={(e) => setBaseWeightKg(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Extra Step (kg) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min="0.1"
+                    step="0.1"
+                    value={weightStepKg}
+                    onChange={(e) => setWeightStepKg(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Extra Weight Rate (৳)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={extraWeightFee}
+                    onChange={(e) => setExtraWeightFee(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Max Weight (kg)
+                  </label>
+                  <input
+                    type="number"
+                    min="0.1"
+                    step="0.1"
+                    placeholder="Unlimited"
+                    value={maxWeightKg}
+                    onChange={(e) => setMaxWeightKg(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Free Shipping Min (৳)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Optional (e.g. 2000)"
+                    value={freeMin}
+                    onChange={(e) => setFreeMin(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Estimated Delivery
+                  </label>
+                  <input
+                    placeholder="e.g. 1-2 business days"
+                    value={eta}
+                    onChange={(e) => setEta(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 border-t pt-3">
+                <button
+                  type="button"
+                  onClick={() => setAddMethodModalOpen(false)}
+                  className="rounded-lg border px-4 py-2 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#F05C4F] px-5 py-2 font-bold text-white hover:bg-[#df4d40]"
+                >
+                  Add Method
                 </button>
               </div>
             </form>

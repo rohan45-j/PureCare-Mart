@@ -57,6 +57,7 @@ export default async function SearchResultsPage({
     shortDescription: (p.shortDescription as string | null) ?? null,
     baseRegularPrice: Number(p.baseRegularPrice),
     baseSalePrice: Number(p.baseSalePrice),
+    weightGrams: Number(p.weightGrams ?? 0),
     ratingAvg: Number(p.ratingAvg ?? 0),
     reviewCount: Number(p.reviewCount ?? 0),
     category: (p.category as { name: string; slug: string } | null) ?? null,
@@ -67,6 +68,7 @@ export default async function SearchResultsPage({
       title: String(v.title),
       regularPrice: Number(v.regularPrice),
       salePrice: Number(v.salePrice),
+      weightGrams: v.weightGrams != null ? Number(v.weightGrams) : null,
       isDefault: Boolean(v.isDefault),
       inventory: v.inventory
         ? {

@@ -9,8 +9,8 @@ out/
 build/
 
 # Environment variables (never commit real secrets)
-.env
-.env*.local
+.env*
+!.env.example
 
 # Logs & OS
 npm-debug.log*

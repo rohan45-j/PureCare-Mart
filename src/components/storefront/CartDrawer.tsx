@@ -44,6 +44,7 @@ export function CartDrawer() {
   } = useStorefront();
 
   const [zones, setZones] = useState<ZoneDto[]>([]);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
   const [quote, setQuote] = useState<{
     shippingFee: number;
     baseShippingFee?: number;
@@ -93,6 +94,7 @@ export function CartDrawer() {
   useEffect(() => {
     if (!cartDrawerOpen || !matchedZone || selectedItems.length === 0) {
       setQuote(null);
+      setQuoteError(null);
       return;
     }
     fetch("/api/checkout/quote", {
@@ -106,10 +108,13 @@ export function CartDrawer() {
         })),
       }),
     })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => r.json())
       .then((json) => {
         if (json?.success && json.data?.totals) {
+          setQuoteError(null);
           setQuote(json.data.totals);
+        } else {
+          setQuoteError(json?.error?.message || null);
         }
       })
       .catch(() => {});
@@ -356,7 +361,15 @@ export function CartDrawer() {
               )}
               {quote && matchedZone && (
                 <div className="flex justify-between text-slate-600">
-                  <span>Delivery ({matchedZone.name})</span>
+                  <span>
+                    Delivery ({matchedZone.name})
+                    {(quote.weightSurcharge ?? 0) > 0 && (
+                      <span className="block text-[10px] text-slate-400">
+                        Base {formatBdt(quote.baseShippingFee ?? 0)} + Weight{" "}
+                        {formatBdt(quote.weightSurcharge ?? 0)}
+                      </span>
+                    )}
+                  </span>
                   <span className="font-semibold text-slate-900">
                     {quote.shippingFee === 0
                       ? "FREE"
@@ -370,6 +383,11 @@ export function CartDrawer() {
                   {formatBdt(quote ? quote.totalAmount : summary.total)}
                 </span>
               </div>
+              {quoteError && (
+                <p className="mt-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-medium text-red-700">
+                  {quoteError}
+                </p>
+              )}
             </div>
 
             <div className="mt-3.5 flex flex-col gap-2">

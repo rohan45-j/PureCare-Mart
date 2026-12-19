@@ -32,6 +32,7 @@ export default async function ProductDetailPage({
         descriptionHtml: p.descriptionHtml
           ? sanitizeRichHtml(p.descriptionHtml)
           : null,
+        weightGrams: p.weightGrams ?? 0,
         ratingAvg: Number(p.ratingAvg),
         reviewCount: p.reviewCount,
         category: {
@@ -60,6 +61,7 @@ export default async function ProductDetailPage({
           colorSwatchUrl: v.colorSwatchUrl,
           regularPrice: Number(v.regularPrice),
           salePrice: Number(v.salePrice),
+          weightGrams: v.weightGrams ?? null,
           isDefault: v.isDefault,
           stockQty: v.inventory?.quantityOnHand ?? 0,
         })),
@@ -79,6 +81,7 @@ export default async function ProductDetailPage({
         title: rel.title,
         slug: rel.slug,
         baseSalePrice: Number(rel.baseSalePrice),
+        weightGrams: rel.weightGrams ?? 0,
         ratingAvg: Number(rel.ratingAvg),
         imageUrl: rel.images[0]?.url ?? null,
       }))}

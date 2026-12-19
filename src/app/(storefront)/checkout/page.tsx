@@ -1033,6 +1033,18 @@ export default function CheckoutPage() {
                       <span className="ml-1.5 text-slate-600">
                         • {activeMethod?.estimatedDays || "Standard delivery"}
                       </span>
+                      {activeMethod && (
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          Rate: Base {formatBdt(activeMethod.fee)} (up to{" "}
+                          {formatWeight(activeMethod.baseWeightGrams ?? 1000)})
+                          {Number(activeMethod.extraWeightFee ?? 0) > 0
+                            ? ` • +${formatBdt(activeMethod.extraWeightFee ?? 0)} per ${formatWeight(activeMethod.weightStepGrams ?? 1000)}`
+                            : ""}
+                          {quoteTotals.weightSurcharge > 0
+                            ? ` — +${formatBdt(quoteTotals.weightSurcharge)} weight fee applied`
+                            : ""}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-3">

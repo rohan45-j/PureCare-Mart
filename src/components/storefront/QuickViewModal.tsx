@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, Minus, Plus, ShoppingCart, X } from "lucide-react";
+import { Check, Minus, Plus, Scale, ShoppingCart, X } from "lucide-react";
+import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { calcDiscountPercent, formatBdt } from "@/lib/utils/format";
 import { SafeImage } from "./SafeImage";
 import { useStorefront } from "./StorefrontProviders";
@@ -14,6 +15,7 @@ export interface ProductCardData {
   shortDescription?: string | null;
   baseRegularPrice: number | string;
   baseSalePrice: number | string;
+  weightGrams?: number;
   ratingAvg: number | string;
   reviewCount: number;
   category?: { name: string; slug: string } | null;
@@ -27,6 +29,7 @@ export interface ProductCardData {
     colorHex?: string | null;
     regularPrice: number | string;
     salePrice: number | string;
+    weightGrams?: number | null;
     isDefault?: boolean;
     inventory?: { quantityOnHand: number; lowStockThreshold?: number } | null;
   }>;
@@ -54,6 +57,10 @@ export function QuickViewModal({
   const regPrice = Number(variant?.regularPrice ?? product.baseRegularPrice);
   const salePrice = Number(variant?.salePrice ?? product.baseSalePrice);
   const discountPct = calcDiscountPercent(regPrice, salePrice);
+  const unitWeightGrams = Math.max(
+    0,
+    Number(variant?.weightGrams ?? product.weightGrams ?? 0)
+  );
 
   async function handleAdd() {
     if (!variant || stock <= 0) return;
@@ -110,7 +117,7 @@ export function QuickViewModal({
               )}
             </div>
 
-            <p className="mt-2 text-xs font-medium">
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium">
               {stock > 0 ? (
                 <span className="text-[#128C7E]">
                   In Stock ({stock} available) • SKU: {variant?.sku}
@@ -118,7 +125,14 @@ export function QuickViewModal({
               ) : (
                 <span className="text-red-600">Out of Stock</span>
               )}
-            </p>
+              {unitWeightGrams > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
+                  <Scale className="h-3 w-3 text-[#128C7E]" />
+                  {formatWeight(unitWeightGrams)}
+                  {qty > 1 ? ` (Total: ${formatWeight(unitWeightGrams * qty)})` : ""}
+                </span>
+              )}
+            </div>
 
             {product.shortDescription && (
               <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
@@ -149,7 +163,12 @@ export function QuickViewModal({
                         }`}
                       >
                         {active && <Check className="h-3 w-3" />}
-                        <span>{v.title}</span>
+                        <span>
+                          {v.title}
+                          {(v.weightGrams ?? product.weightGrams ?? 0) > 0
+                            ? ` (${formatWeight(Number(v.weightGrams ?? product.weightGrams ?? 0))})`
+                            : ""}
+                        </span>
                       </button>
                     );
                   })}

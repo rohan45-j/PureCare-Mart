@@ -210,8 +210,9 @@ export default function AdminHomepagePage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ homepageConfig: cfg }),
     });
-    if (res.ok) notify("Homepage layout configuration saved");
-    else notify("Failed to save layout config", "error");
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success) notify("Homepage layout configuration saved");
+    else notify(json?.error?.message || "Failed to save layout config", "error");
   }
 
   function moveBlock(idx: number, dir: -1 | 1) {

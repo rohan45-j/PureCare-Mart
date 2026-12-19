@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Package } from "lucide-react";
 import { SafeImage } from "@/components/storefront/SafeImage";
+import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { formatBdt } from "@/lib/utils/format";
 
 interface OrderSummaryDto {
@@ -14,6 +15,7 @@ interface OrderSummaryDto {
   paymentMethod: string;
   paymentStatus: string;
   totalAmount: string | number;
+  totalWeightGrams?: number;
   shippingZoneName: string;
   trackingNumber: string | null;
   createdAt: string;
@@ -23,6 +25,7 @@ interface OrderSummaryDto {
     variantLabel: string;
     imageUrl?: string | null;
     quantity: number;
+    unitWeightGrams?: number;
     lineTotal: string | number;
     product?: {
       slug?: string | null;
@@ -102,6 +105,9 @@ export default function CustomerOrdersPage() {
                   <p className="text-xs text-slate-500">
                     Placed on {new Date(order.createdAt).toLocaleDateString()} •{" "}
                     {order.shippingZoneName}
+                    {(order.totalWeightGrams ?? 0) > 0
+                      ? ` • Weight: ${formatWeight(order.totalWeightGrams ?? 0)}`
+                      : ""}
                   </p>
                 </div>
 
@@ -154,6 +160,9 @@ export default function CustomerOrdersPage() {
                           )}
                           <p className="text-xs text-slate-500">
                             {item.variantLabel} × {item.quantity}
+                            {(item.unitWeightGrams ?? 0) > 0
+                              ? ` • ${formatWeight((item.unitWeightGrams ?? 0) * item.quantity)}`
+                              : ""}
                           </p>
                         </div>
                       </div>

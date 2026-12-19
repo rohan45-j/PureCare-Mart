@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Truck } from "lucide-react";
 import { SafeImage } from "@/components/storefront/SafeImage";
+import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { formatBdt } from "@/lib/utils/format";
 
 interface OrderDetailDto {
@@ -20,6 +21,7 @@ interface OrderDetailDto {
   productDiscount: string | number;
   couponDiscount: string | number;
   shippingFee: string | number;
+  totalWeightGrams?: number;
   totalAmount: string | number;
   paymentMethod: string;
   paymentStatus: string;
@@ -33,6 +35,7 @@ interface OrderDetailDto {
     sku: string;
     imageUrl?: string | null;
     quantity: number;
+    unitWeightGrams?: number;
     unitSalePrice: string | number;
     lineTotal: string | number;
     product?: {
@@ -164,6 +167,14 @@ export default function CustomerOrderDetailPage() {
               <span className="text-slate-500">Delivery Charge:</span>
               <span>{formatBdt(order.shippingFee)}</span>
             </div>
+            {(order.totalWeightGrams ?? 0) > 0 && (
+              <div className="flex justify-between">
+                <span className="text-slate-500">Total Parcel Weight:</span>
+                <span className="font-semibold text-slate-800">
+                  {formatWeight(order.totalWeightGrams ?? 0)}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between border-t pt-2 text-sm font-extrabold">
               <span>Total:</span>
               <span className="text-[#F05C4F]">
@@ -211,6 +222,9 @@ export default function CustomerOrderDetailPage() {
                     )}
                     <p className="text-xs text-slate-500">
                       {item.variantLabel} (SKU: {item.sku}) × {item.quantity}
+                      {(item.unitWeightGrams ?? 0) > 0
+                        ? ` • ${formatWeight((item.unitWeightGrams ?? 0) * item.quantity)}`
+                        : ""}
                     </p>
                   </div>
                 </div>

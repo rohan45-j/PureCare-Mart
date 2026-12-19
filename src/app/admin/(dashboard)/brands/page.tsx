@@ -103,11 +103,12 @@ export default function AdminBrandsPage() {
     });
     if (!ok) return;
     const res = await fetch(`/api/admin/brands/${b.id}`, { method: "DELETE" });
-    if (res.ok) {
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success) {
       notify("Brand deleted");
       await load();
     } else {
-      notify("Failed to delete brand", "error");
+      notify(json?.error?.message || "Failed to delete brand", "error");
     }
   }
 

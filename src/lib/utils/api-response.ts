@@ -21,6 +21,33 @@ export function created<T>(data: T) {
   return ok(data, 201);
 }
 
+function formatValidationPath(path: PropertyKey[]): string {
+  if (!path.length) return "";
+  const parts: string[] = [];
+  for (let i = 0; i < path.length; i += 1) {
+    const seg = path[i];
+    if (typeof seg === "number") continue;
+    const key = String(seg);
+    const next = path[i + 1];
+    if (typeof next === "number") {
+      const singular =
+        key === "variants"
+          ? "Variant"
+          : key === "images"
+            ? "Image"
+            : key.replace(/s$/i, "");
+      parts.push(`${singular} #${next + 1}`);
+      continue;
+    }
+    const label = key
+      .replace(/Id$/, "")
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/^./, (c) => c.toUpperCase());
+    parts.push(label);
+  }
+  return parts.join(" → ");
+}
+
 export function handleApiError(error: unknown) {
   if (error instanceof AppError) {
     return NextResponse.json(
@@ -38,18 +65,27 @@ export function handleApiError(error: unknown) {
 
   if (error instanceof ZodError) {
     const fieldErrors: Record<string, string[]> = {};
+    const readableIssues: string[] = [];
     for (const issue of error.issues) {
       const key = issue.path.length > 0 ? issue.path.join(".") : "_root";
       if (!fieldErrors[key]) fieldErrors[key] = [];
       fieldErrors[key].push(issue.message);
+      const label = formatValidationPath(issue.path);
+      const line = label ? `${label}: ${issue.message}` : issue.message;
+      if (!readableIssues.includes(line)) readableIssues.push(line);
     }
+
+    const message =
+      readableIssues.length > 0
+        ? readableIssues.slice(0, 4).join(" | ")
+        : "Invalid request payload";
 
     return NextResponse.json(
       {
         success: false,
         error: {
           code: "VALIDATION_ERROR",
-          message: "Invalid request payload",
+          message,
           details: fieldErrors,
         },
       },
@@ -59,12 +95,20 @@ export function handleApiError(error: unknown) {
 
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
+      const target = error.meta?.target;
+      const fields = Array.isArray(target)
+        ? target.map(String).join(", ")
+        : typeof target === "string"
+          ? target
+          : "";
       return NextResponse.json(
         {
           success: false,
           error: {
             code: "CONFLICT",
-            message: "A record with this unique value already exists",
+            message: fields
+              ? `Duplicate value for ${fields} — this value already exists`
+              : "A record with this unique value already exists",
           },
         },
         { status: 409 }

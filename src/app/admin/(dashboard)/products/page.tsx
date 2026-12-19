@@ -81,6 +81,7 @@ export default function AdminProductsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -163,6 +164,7 @@ export default function AdminProductsPage() {
   if (!canRead) return <AccessDeniedCard permission={PERMISSIONS.PRODUCTS_READ} />;
 
   function openCreate() {
+    setFormError(null);
     setEditingId(null);
     setTitle("");
     setSlug("");
@@ -206,6 +208,7 @@ export default function AdminProductsPage() {
       return;
     }
     const p: ProductDto = json.data;
+    setFormError(null);
     setEditingId(p.id);
     setTitle(p.title);
     setSlug(p.slug);
@@ -252,6 +255,24 @@ export default function AdminProductsPage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    setFormError(null);
+
+    if (Number(baseSalePrice) > Number(baseRegularPrice)) {
+      const msg = "Base Sale Price cannot exceed Base Regular Price.";
+      setFormError(msg);
+      notify(msg, "error");
+      return;
+    }
+    for (let i = 0; i < variants.length; i += 1) {
+      const v = variants[i];
+      if (Number(v.salePrice) > Number(v.regularPrice)) {
+        const msg = `Variant #${i + 1} (${v.title || v.sku || "Unnamed"}): Sale Price (৳${v.salePrice}) cannot exceed Regular Price (৳${v.regularPrice}).`;
+        setFormError(msg);
+        notify(msg, "error");
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const images = imageUrlsText
@@ -315,7 +336,23 @@ export default function AdminProductsPage() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        notify(json.error?.message || "Failed to save product", "error");
+        const details = json.error?.details as
+          | Record<string, string[]>
+          | undefined;
+        let friendly = json.error?.message || "Failed to save product";
+        if (details && typeof details === "object") {
+          const formatted = Object.entries(details)
+            .map(([path, msgs]) => {
+              const prettyPath = path
+                .replace(/^variants\.(\d+)\./, (_, n) => `Variant #${Number(n) + 1} → `)
+                .replace(/^images\.(\d+)\./, (_, n) => `Image #${Number(n) + 1} → `);
+              return `${prettyPath}: ${(msgs ?? []).join(", ")}`;
+            })
+            .join(" | ");
+          if (formatted) friendly = formatted;
+        }
+        setFormError(friendly);
+        notify(friendly, "error");
         return;
       }
 
@@ -995,8 +1032,21 @@ export default function AdminProductsPage() {
                                 )
                               )
                             }
-                            className="h-8 w-full rounded border border-slate-300 px-2"
+                            className={`h-8 w-full rounded border px-2 ${
+                              v.regularPrice !== "" &&
+                              v.salePrice !== "" &&
+                              Number(v.salePrice) > Number(v.regularPrice)
+                                ? "border-red-500 bg-red-50 text-red-700"
+                                : "border-slate-300"
+                            }`}
                           />
+                          {v.regularPrice !== "" &&
+                            v.salePrice !== "" &&
+                            Number(v.salePrice) > Number(v.regularPrice) && (
+                              <span className="mt-0.5 block text-[10px] font-semibold text-red-600">
+                                Sale price cannot exceed Regular price
+                              </span>
+                            )}
                         </div>
                         <div>
                           <label className="mb-1 block text-[11px] font-semibold text-slate-600">
@@ -1153,6 +1203,12 @@ export default function AdminProductsPage() {
                   <span>Featured Product</span>
                 </label>
               </div>
+
+              {formError && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+                  {formError}
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 border-t pt-4">
                 <button

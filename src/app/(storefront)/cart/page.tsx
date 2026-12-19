@@ -36,6 +36,7 @@ export default function CartPage() {
   const [selectedZoneId, setSelectedZoneId] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
   const [quote, setQuote] = useState<{
     couponDiscount: number;
     baseShippingFee?: number;
@@ -98,10 +99,13 @@ export default function CartPage() {
         })),
       }),
     })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => r.json())
       .then((json) => {
         if (json?.success && json.data?.totals) {
+          setQuoteError(null);
           setQuote(json.data.totals);
+        } else {
+          setQuoteError(json?.error?.message || null);
         }
       })
       .catch(() => {});
@@ -219,6 +223,21 @@ export default function CartPage() {
                         </Link>
                         <p className="mt-0.5 text-xs text-slate-500">
                           {item.variant.title} • {item.variant.product.category.name}
+                          {(() => {
+                            const unitWg =
+                              item.variant.weightGrams ??
+                              item.variant.product.weightGrams ??
+                              0;
+                            if (unitWg <= 0) return null;
+                            return (
+                              <span className="ml-1 font-semibold text-[#128C7E]">
+                                •{" "}
+                                {item.quantity > 1
+                                  ? `${formatWeight(unitWg)} × ${item.quantity} (${formatWeight(unitWg * item.quantity)})`
+                                  : formatWeight(unitWg)}
+                              </span>
+                            );
+                          })()}
                         </p>
                       </div>
                     </div>
@@ -398,6 +417,11 @@ export default function CartPage() {
                   {formatBdt(quote ? quote.totalAmount : summary.total)}
                 </span>
               </div>
+              {quoteError && (
+                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                  {quoteError}
+                </p>
+              )}
             </div>
 
             <Link

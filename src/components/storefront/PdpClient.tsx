@@ -10,6 +10,7 @@ import {
   Heart,
   Minus,
   Plus,
+  Scale,
   ShoppingBag,
   ShoppingCart,
   Star,
@@ -17,6 +18,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { calcDiscountPercent, formatBdt } from "@/lib/utils/format";
 import { SafeImage } from "./SafeImage";
 import { useStorefront } from "./StorefrontProviders";
@@ -31,6 +33,7 @@ export interface PdpVariantDto {
   colorSwatchUrl: string | null;
   regularPrice: number;
   salePrice: number;
+  weightGrams?: number | null;
   isDefault: boolean;
   stockQty: number;
 }
@@ -41,6 +44,7 @@ export interface PdpProductDto {
   slug: string;
   shortDescription: string | null;
   descriptionHtml: string | null;
+  weightGrams?: number;
   ratingAvg: number;
   reviewCount: number;
   category: {
@@ -69,6 +73,7 @@ export interface PdpRelatedDto {
   title: string;
   slug: string;
   baseSalePrice: number;
+  weightGrams?: number;
   ratingAvg: number;
   imageUrl: string | null;
 }
@@ -125,6 +130,10 @@ export function PdpClient({
   const stock = variant?.stockQty ?? 0;
   const regPrice = variant?.regularPrice ?? 0;
   const salePrice = variant?.salePrice ?? 0;
+  const unitWeightGrams = Math.max(
+    0,
+    Number(variant?.weightGrams ?? product.weightGrams ?? 0)
+  );
   const savings = Math.max(0, regPrice - salePrice);
   const discountPct = calcDiscountPercent(regPrice, salePrice);
   const wishlisted = wishlistIds.has(product.id);
@@ -403,6 +412,13 @@ export function PdpClient({
             >
               {stock > 0 ? `In Stock (${stock} left)` : "Out of Stock"}
             </span>
+
+            {unitWeightGrams > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+                <Scale className="h-3.5 w-3.5 text-[#128C7E]" />
+                <span>Weight: {formatWeight(unitWeightGrams)}</span>
+              </span>
+            )}
           </div>
 
           {/* Price Block */}
@@ -527,6 +543,9 @@ export function PdpClient({
                       }`}
                     >
                       {v.title}
+                      {(v.weightGrams ?? product.weightGrams ?? 0) > 0
+                        ? ` • ${formatWeight(Number(v.weightGrams ?? product.weightGrams ?? 0))}`
+                        : ""}
                     </button>
                   ))}
                 </div>
@@ -586,6 +605,15 @@ export function PdpClient({
               <span className="font-semibold text-slate-800">SKU:</span>{" "}
               {variant?.sku || "N/A"}
             </p>
+            {unitWeightGrams > 0 && (
+              <p>
+                <span className="font-semibold text-slate-800">Product Weight:</span>{" "}
+                {formatWeight(unitWeightGrams)}
+                {qty > 1
+                  ? ` (Selected ${qty}x: ${formatWeight(unitWeightGrams * qty)})`
+                  : ""}
+              </p>
+            )}
             <p>
               <span className="font-semibold text-slate-800">Category:</span>{" "}
               <Link
@@ -638,6 +666,11 @@ export function PdpClient({
                     <p className="mt-0.5 text-sm font-bold text-[#F05C4F]">
                       {formatBdt(rel.baseSalePrice)}
                     </p>
+                    {(rel.weightGrams ?? 0) > 0 && (
+                      <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+                        Weight: {formatWeight(rel.weightGrams ?? 0)}
+                      </p>
+                    )}
                   </div>
                 </Link>
               ))}
@@ -737,6 +770,16 @@ export function PdpClient({
                       {variant?.title ?? "Standard"}
                     </td>
                   </tr>
+                  {unitWeightGrams > 0 && (
+                    <tr>
+                      <th className="py-2.5 pr-4 font-semibold text-slate-600">
+                        Weight
+                      </th>
+                      <td className="py-2.5 font-semibold text-[#222222]">
+                        {formatWeight(unitWeightGrams)}
+                      </td>
+                    </tr>
+                  )}
                   <tr>
                     <th className="py-2.5 pr-4 font-semibold text-slate-600">
                       Availability

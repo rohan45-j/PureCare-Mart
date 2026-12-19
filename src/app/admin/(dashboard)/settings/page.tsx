@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heart, Mail, RotateCcw, Save, Send, ShoppingCart, Star } from "lucide-react";
+import { ArrowRight, Heart, Mail, RotateCcw, Save, Scale, Send, ShoppingCart, Star } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminImageUpload } from "@/components/admin/AdminImageUpload";
@@ -274,13 +275,23 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Global Website, Header &amp; Footer Settings
-        </h1>
-        <p className="text-xs text-slate-500">
-          Control branding, uploaded logos/favicons, header visibility, footer builder, typography, colors, and SEO defaults
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Global Website, Header &amp; Footer Settings
+          </h1>
+          <p className="text-xs text-slate-500">
+            Control branding, uploaded logos/favicons, header visibility, footer builder, typography, colors, and SEO defaults
+          </p>
+        </div>
+        <Link
+          href="/admin/shipping"
+          className="inline-flex items-center gap-2 rounded-xl border border-[#128C7E]/30 bg-[#E6F4F1] px-4 py-2 text-xs font-bold text-[#128C7E] transition-colors hover:bg-[#128C7E] hover:text-white"
+        >
+          <Scale className="h-4 w-4" />
+          <span>Weight-Based Delivery Charge Config</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
 
       {loading ? (

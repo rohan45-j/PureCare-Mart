@@ -91,8 +91,9 @@ export default function AdminPaymentsPage() {
         },
       }),
     });
-    if (res.ok) notify("Payment configuration saved");
-    else notify("Failed to save payment config", "error");
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success) notify("Payment configuration saved");
+    else notify(json?.error?.message || "Failed to save payment config", "error");
   }
 
   async function markStatus(paymentId: string, status: "PAID" | "FAILED" | "REFUNDED") {
@@ -101,9 +102,12 @@ export default function AdminPaymentsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ paymentId, status }),
     });
-    if (res.ok) {
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success) {
       notify(`Payment marked ${status}`);
       await load();
+    } else {
+      notify(json?.error?.message || "Failed to update payment status", "error");
     }
   }
 

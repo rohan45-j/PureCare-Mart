@@ -108,11 +108,12 @@ export default function AdminCustomersPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: next }),
     });
-    if (res.ok) {
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success) {
       notify(`Customer ${next.toLowerCase()}`);
       await load();
     } else {
-      notify("Failed to update customer", "error");
+      notify(json?.error?.message || "Failed to update customer", "error");
     }
   }
 

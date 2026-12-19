@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Eye, Printer, Search, X } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
+import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { formatBdt } from "@/lib/utils/format";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
@@ -21,6 +22,7 @@ interface OrderDto {
   productDiscount: string | number;
   couponDiscount: string | number;
   shippingFee: string | number;
+  totalWeightGrams?: number;
   totalAmount: string | number;
   paymentMethod: string;
   paymentStatus: string;
@@ -34,6 +36,7 @@ interface OrderDto {
     sku: string;
     imageUrl?: string | null;
     quantity: number;
+    unitWeightGrams?: number;
     unitSalePrice: string | number;
     lineTotal: string | number;
     product?: {
@@ -357,6 +360,9 @@ export default function AdminOrdersPage() {
                             </p>
                             <p className="text-[11px] text-slate-500">
                               {item.variantLabel}
+                              {(item.unitWeightGrams ?? 0) > 0
+                                ? ` • ${formatWeight((item.unitWeightGrams ?? 0) * item.quantity)}`
+                                : ""}
                             </p>
                           </div>
                         </div>
@@ -376,6 +382,14 @@ export default function AdminOrdersPage() {
               <p>Subtotal: {formatBdt(selected.subtotal)}</p>
               <p>Product Discount: - {formatBdt(selected.productDiscount)}</p>
               <p>Coupon Discount: - {formatBdt(selected.couponDiscount)}</p>
+              {(selected.totalWeightGrams ?? 0) > 0 && (
+                <p>
+                  Parcel Weight:{" "}
+                  <span className="font-semibold">
+                    {formatWeight(selected.totalWeightGrams ?? 0)}
+                  </span>
+                </p>
+              )}
               <p>Delivery Charge: {formatBdt(selected.shippingFee)}</p>
               <p className="text-sm font-extrabold text-[#F05C4F]">
                 Grand Total: {formatBdt(selected.totalAmount)}

@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heart, ShoppingCart, Star } from "lucide-react";
+import { Heart, Scale, ShoppingCart, Star } from "lucide-react";
+import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { calcDiscountPercent, formatBdt } from "@/lib/utils/format";
 import type { ProductCardData } from "./QuickViewModal";
 import { SafeImage } from "./SafeImage";
@@ -30,6 +31,10 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const inStock = totalStock > 0;
   const wishlisted = wishlistIds.has(product.id);
   const rating = Math.round(Number(product.ratingAvg ?? 0));
+  const unitWeightGrams = Math.max(
+    0,
+    Number(defaultVariant?.weightGrams ?? product.weightGrams ?? 0)
+  );
 
   async function handleAddToCart(e: React.MouseEvent) {
     e.preventDefault();
@@ -101,21 +106,29 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             </h3>
           </Link>
 
-          {/* Rating Row */}
-          <div className="mt-1.5 flex items-center gap-0.5">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Star
-                key={star}
-                className={`h-3.5 w-3.5 ${
-                  star <= rating
-                    ? "fill-amber-400 text-amber-400"
-                    : "text-amber-400"
-                }`}
-              />
-            ))}
-            <span className="ml-1 text-[11px] font-medium text-slate-600">
-              ({product.reviewCount})
-            </span>
+          {/* Rating + Weight Row */}
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex items-center gap-0.5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star
+                  key={star}
+                  className={`h-3.5 w-3.5 ${
+                    star <= rating
+                      ? "fill-amber-400 text-amber-400"
+                      : "text-amber-400"
+                  }`}
+                />
+              ))}
+              <span className="ml-1 text-[11px] font-medium text-slate-600">
+                ({product.reviewCount})
+              </span>
+            </div>
+            {unitWeightGrams > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                <Scale className="h-2.5 w-2.5 text-[#128C7E]" />
+                {formatWeight(unitWeightGrams)}
+              </span>
+            )}
           </div>
         </div>
 

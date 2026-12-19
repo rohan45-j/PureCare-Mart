@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { SafeImage } from "@/components/storefront/SafeImage";
 import { prisma } from "@/lib/db/prisma";
+import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { formatBdt } from "@/lib/utils/format";
 
 export const dynamic = "force-dynamic";
@@ -79,6 +80,14 @@ export default async function OrderSuccessPage({
               {order.shippingZoneName}
             </span>
           </div>
+          {order.totalWeightGrams > 0 && (
+            <div className="flex justify-between py-1">
+              <span className="text-slate-500">Total Parcel Weight:</span>
+              <span className="font-semibold text-[#222222]">
+                {formatWeight(order.totalWeightGrams)}
+              </span>
+            </div>
+          )}
           <div className="flex justify-between border-t border-slate-200 pt-2 mt-2 text-base font-bold">
             <span>Total Payable:</span>
             <span className="text-[#F05C4F]">
@@ -115,6 +124,9 @@ export default async function OrderSuccessPage({
                         </p>
                         <p className="text-[11px] text-slate-500">
                           {item.variantLabel} × {item.quantity}
+                          {item.unitWeightGrams > 0
+                            ? ` • ${formatWeight(item.unitWeightGrams * item.quantity)}`
+                            : ""}
                         </p>
                       </div>
                     </div>

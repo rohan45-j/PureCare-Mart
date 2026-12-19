@@ -67,9 +67,12 @@ export function AdminProviders({
     (text: string, type: "success" | "error" = "success") => {
       const id = Date.now() + Math.random();
       setToasts((prev) => [...prev, { id, type, text }]);
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3600);
+      setTimeout(
+        () => {
+          setToasts((prev) => prev.filter((t) => t.id !== id));
+        },
+        type === "error" ? 8000 : 3600
+      );
     },
     []
   );
@@ -92,33 +95,65 @@ export function AdminProviders({
       {children}
 
       {/* Admin Toast Notifications */}
-      <div className="fixed right-4 top-20 z-[120] flex max-w-sm flex-col gap-2">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`flex items-center gap-2.5 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${
-              t.type === "error"
-                ? "border-red-200 bg-red-50 text-red-800"
-                : "border-emerald-200 bg-white text-slate-800"
-            }`}
-          >
-            {t.type === "error" ? (
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#128C7E]" />
-            )}
-            <span className="flex-1">{t.text}</span>
-            <button
-              type="button"
-              onClick={() =>
-                setToasts((prev) => prev.filter((x) => x.id !== t.id))
-              }
-              className="text-slate-400 hover:text-slate-600"
+      <div className="fixed right-4 top-20 z-[150] flex w-full max-w-md flex-col gap-2.5 pl-4">
+        {toasts.map((t) => {
+          const errorLines =
+            t.type === "error"
+              ? t.text
+                  .split(" | ")
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+              : [];
+          return (
+            <div
+              key={t.id}
+              role={t.type === "error" ? "alert" : "status"}
+              className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm shadow-xl ${
+                t.type === "error"
+                  ? "border-red-300 bg-red-50 text-red-900"
+                  : "border-emerald-200 bg-white font-medium text-slate-800"
+              }`}
             >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        ))}
+              {t.type === "error" ? (
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+              ) : (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#128C7E]" />
+              )}
+              <div className="min-w-0 flex-1">
+                {t.type === "error" ? (
+                  <>
+                    <p className="text-xs font-extrabold uppercase tracking-wide text-red-700">
+                      Error / Invalid Input
+                    </p>
+                    {errorLines.length > 1 ? (
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs font-medium text-red-800">
+                        {errorLines.map((line, i) => (
+                          <li key={i}>{line}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-0.5 text-xs font-semibold text-red-800">
+                        {t.text}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <span>{t.text}</span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setToasts((prev) => prev.filter((x) => x.id !== t.id))
+                }
+                aria-label="Dismiss notification"
+                className="shrink-0 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       {/* Global Confirmation Dialog */}
