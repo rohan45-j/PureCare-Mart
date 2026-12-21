@@ -300,9 +300,11 @@ export function CatalogExplorer({
       </div>
 
       {/* Main 2-Column Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:block">{sidebarContent}</aside>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr] lg:items-start">
+        {/* Desktop Sidebar (Sticky & Independently Scrollable) */}
+        <aside className="hidden lg:sticky lg:top-[140px] lg:block lg:max-h-[calc(100vh-156px)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
+          {sidebarContent}
+        </aside>
 
         {/* Product Listing Column */}
         <div>

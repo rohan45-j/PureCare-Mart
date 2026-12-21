@@ -150,16 +150,22 @@ export default async function OrderSuccessPage({
 
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
-            href="/products"
-            className="rounded bg-[#F05C4F] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#df4d40]"
+            href={`/track-order?orderNumber=${encodeURIComponent(order.orderNumber)}`}
+            className="rounded-xl bg-[#128C7E] px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#0e7367]"
           >
-            Continue Shopping
+            {t("account.trackBtn")}
+          </Link>
+          <Link
+            href="/products"
+            className="rounded-xl bg-[#F05C4F] px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#df4d40]"
+          >
+            {t("account.continueShopping")}
           </Link>
           <Link
             href="/account/orders"
-            className="rounded border border-slate-300 px-6 py-2.5 text-sm font-bold text-[#222222] hover:border-[#128C7E]"
+            className="rounded-xl border border-slate-300 px-6 py-2.5 text-sm font-bold text-[#222222] hover:border-[#128C7E]"
           >
-            Track Orders
+            {t("account.orderHistory")}
           </Link>
         </div>
       </div>

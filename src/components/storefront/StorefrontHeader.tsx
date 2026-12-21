@@ -517,11 +517,15 @@ export function StorefrontHeader({
               </div>
 
               {headerMenus.map((item) => {
-                const active = pathname === item.href;
+                const resolvedHref =
+                  item.label.trim().toLowerCase() === "track order"
+                    ? "/track-order"
+                    : item.href;
+                const active = pathname === resolvedHref;
                 return (
                   <Link
                     key={item.id}
-                    href={item.href}
+                    href={resolvedHref}
                     target={item.openInNewTab ? "_blank" : undefined}
                     className={`py-0.5 text-[16px] font-bold tracking-tight transition-colors hover:text-[#F05C4F] lg:text-[17px] ${
                       locale === "en" ? "capitalize" : ""

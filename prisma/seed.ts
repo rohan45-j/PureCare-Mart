@@ -303,7 +303,7 @@ async function main() {
       data: [
         { location: MenuLocation.HEADER, label: "Home", href: "/", sortOrder: 1 },
         { location: MenuLocation.HEADER, label: "Products", href: "/products", sortOrder: 2 },
-        { location: MenuLocation.HEADER, label: "Track Order", href: "/account/orders", sortOrder: 3 },
+        { location: MenuLocation.HEADER, label: "Track Order", href: "/track-order", sortOrder: 3 },
         { location: MenuLocation.HEADER, label: "About Us", href: "/about", sortOrder: 4 },
         { location: MenuLocation.HEADER, label: "Contact", href: "/contact", sortOrder: 5 },
 

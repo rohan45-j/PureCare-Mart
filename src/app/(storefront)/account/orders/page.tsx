@@ -37,7 +37,7 @@ interface OrderSummaryDto {
 
 export default function CustomerOrdersPage() {
   const router = useRouter();
-  const { t } = useLocale();
+  const { locale, t, tLabel } = useLocale();
   const [orders, setOrders] = useState<OrderSummaryDto[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -115,14 +115,20 @@ export default function CustomerOrdersPage() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[#E6F4F1] px-3 py-1 text-xs font-bold text-[#128C7E]">
-                    {order.orderStatus}
+                    {tLabel(order.orderStatus)}
                   </span>
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                    {order.paymentMethod} ({order.paymentStatus})
+                    {order.paymentMethod} ({tLabel(order.paymentStatus)})
                   </span>
                   <span className="text-base font-bold text-[#222222]">
                     {formatBdt(order.totalAmount)}
                   </span>
+                  <Link
+                    href={`/account/orders/${order.orderNumber}`}
+                    className="rounded-lg bg-[#F05C4F] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#df4d40]"
+                  >
+                    {locale === "bn" ? "ট্র্যাক করুন" : "Track Order"}
+                  </Link>
                 </div>
               </div>
 
