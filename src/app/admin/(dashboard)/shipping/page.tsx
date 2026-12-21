@@ -14,6 +14,7 @@ import {
   useClientPagination,
 } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface ShippingMethodDto {
   id: string;
@@ -413,6 +414,7 @@ function QuickWeightRateCard({
 
 export default function AdminShippingPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale } = useLocale();
   const canRead = hasPermission(PERMISSIONS.SHIPPING_READ);
   const canWrite = hasPermission(PERMISSIONS.SHIPPING_WRITE);
 
@@ -831,10 +833,12 @@ export default function AdminShippingPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Delivery &amp; Weight-Based Rates
+            {locale === "bn" ? "ডেলিভারি ও ওজন-ভিত্তিক চার্জ" : "Delivery & Weight-Based Rates"}
           </h1>
           <p className="text-xs text-slate-500">
-            Set Inside Dhaka &amp; Outside Dhaka delivery charges and optional extra fees by weight
+            {locale === "bn"
+              ? "ঢাকার ভেতরে ও বাইরে ডেলিভারি চার্জ এবং ওজন অনুযায়ী অতিরিক্ত চার্জ নির্ধারণ করুন"
+              : "Set Inside Dhaka & Outside Dhaka delivery charges and optional extra fees by weight"}
           </p>
         </div>
 
@@ -850,7 +854,11 @@ export default function AdminShippingPage() {
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>{showSimulator ? "Hide Rate Tester" : "Test Weight Rate"}</span>
+              <span>
+                {showSimulator
+                  ? locale === "bn" ? "টেস্টার লুকান" : "Hide Rate Tester"
+                  : locale === "bn" ? "ওজন রেট টেস্ট" : "Test Weight Rate"}
+              </span>
             </button>
           )}
           {canWrite && (
@@ -861,7 +869,7 @@ export default function AdminShippingPage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 font-semibold text-slate-700 hover:border-[#128C7E] hover:text-[#128C7E]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                <span>Add Zone</span>
+                <span>{locale === "bn" ? "জোন যোগ" : "Add Zone"}</span>
               </button>
               <button
                 type="button"
@@ -869,7 +877,7 @@ export default function AdminShippingPage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F05C4F] px-3.5 font-bold text-white hover:bg-[#df4d40]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                <span>Add Method</span>
+                <span>{locale === "bn" ? "মেথড যোগ" : "Add Method"}</span>
               </button>
             </>
           )}

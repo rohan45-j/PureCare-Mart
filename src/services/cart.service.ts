@@ -179,8 +179,14 @@ export async function addCartItem(params: {
 }
 
 export async function mergeGuestCartToCustomer(customerId: string) {
-  const cookieStore = await cookies();
-  const guestToken = cookieStore.get(CART_TOKEN_COOKIE)?.value;
+  let cookieStore: Awaited<ReturnType<typeof cookies>> | null = null;
+  let guestToken: string | undefined;
+  try {
+    cookieStore = await cookies();
+    guestToken = cookieStore.get(CART_TOKEN_COOKIE)?.value;
+  } catch {
+    return;
+  }
   if (!guestToken) return;
 
   const guestCart = await prisma.cart.findUnique({
@@ -238,5 +244,9 @@ export async function mergeGuestCartToCustomer(customerId: string) {
     await tx.cart.delete({ where: { id: guestCart.id } });
   });
 
-  cookieStore.delete(CART_TOKEN_COOKIE);
+  try {
+    cookieStore?.delete(CART_TOKEN_COOKIE);
+  } catch {
+    // ignore outside request scope
+  }
 }

@@ -10,6 +10,7 @@ import {
   useClientPagination,
 } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface ReportsResponse {
   windowDays: number;
@@ -45,6 +46,7 @@ interface ReportsResponse {
 
 export default function AdminReportsPage() {
   const { hasPermission } = useAdmin();
+  const { locale } = useLocale();
   const [days, setDays] = useState("30");
   const [granularity, setGranularity] = useState<"daily" | "monthly" | "yearly">(
     "daily"
@@ -91,10 +93,12 @@ export default function AdminReportsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Reports &amp; Analytics
+            {locale === "bn" ? "রিপোর্ট ও বিশ্লেষণ" : "Reports & Analytics"}
           </h1>
           <p className="text-xs text-slate-500">
-            Sales, order, product performance, inventory valuation, and customer spend
+            {locale === "bn"
+              ? "বিক্রয়, অর্ডার, পণ্যের পারফরম্যান্স, স্টক ভ্যালুয়েশন ও ক্রেতা ব্যয়"
+              : "Sales, order, product performance, inventory valuation, and customer spend"}
           </p>
         </div>
 
@@ -104,10 +108,10 @@ export default function AdminReportsPage() {
             onChange={(e) => setDays(e.target.value)}
             className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold"
           >
-            <option value="7">Last 7 Days</option>
-            <option value="30">Last 30 Days</option>
-            <option value="90">Last 90 Days</option>
-            <option value="365">Last 365 Days</option>
+            <option value="7">{locale === "bn" ? "গত ৭ দিন" : "Last 7 Days"}</option>
+            <option value="30">{locale === "bn" ? "গত ৩০ দিন" : "Last 30 Days"}</option>
+            <option value="90">{locale === "bn" ? "গত ৯০ দিন" : "Last 90 Days"}</option>
+            <option value="365">{locale === "bn" ? "গত ৩৬৫ দিন" : "Last 365 Days"}</option>
           </select>
 
           <a
@@ -115,7 +119,7 @@ export default function AdminReportsPage() {
             className="flex h-9 items-center gap-1.5 rounded-lg bg-[#128C7E] px-4 text-xs font-bold text-white hover:bg-[#0e7367]"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Export CSV</span>
+            <span>{locale === "bn" ? "CSV ডাউনলোড" : "Export CSV"}</span>
           </a>
         </div>
       </div>

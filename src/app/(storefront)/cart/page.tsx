@@ -8,6 +8,7 @@ import {
   formatWeight,
   resolveZoneForAddress,
 } from "@/lib/shipping/weight-and-location";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import type { ProductCardData } from "@/components/storefront/QuickViewModal";
 import { SafeImage } from "@/components/storefront/SafeImage";
@@ -22,6 +23,7 @@ interface ZonePreview {
 }
 
 export default function CartPage() {
+  const { locale, t, tLabel } = useLocale();
   const {
     items,
     summary,
@@ -142,30 +144,30 @@ export default function CartPage() {
   return (
     <div className="mx-auto max-w-[1340px] px-3 py-6 md:px-4 md:py-8">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-[#222222]">My Cart</h1>
+        <h1 className="text-2xl font-bold text-[#222222]">{t("cart.myCart")}</h1>
         <span className="rounded-md bg-[#F05C4F] px-3 py-1 text-xs font-bold text-white">
-          {summary.itemCount} {summary.itemCount === 1 ? "Item" : "Items"}
+          {summary.itemCount} {summary.itemCount === 1 ? t("common.item") : t("common.items")}
         </span>
       </div>
 
       {cartLoading ? (
         <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          Loading your cart...
+          {t("common.loading")}
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
           <ShoppingBag className="mx-auto h-12 w-12 text-slate-300" />
           <h2 className="mt-3 text-lg font-bold text-[#222222]">
-            Your cart is empty
+            {t("cart.emptyTitle")}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Browse our catalog and add baby or family care essentials.
+            {t("cart.emptySubtitle")}
           </p>
           <Link
             href="/products"
             className="mt-5 inline-block rounded bg-[#F05C4F] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#df4d40]"
           >
-            Continue Shopping
+            {t("cart.browseProducts")}
           </Link>
         </div>
       ) : (
@@ -173,10 +175,10 @@ export default function CartPage() {
           {/* Cart Table */}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div className="hidden grid-cols-[1fr_140px_110px_110px_40px] border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-500 md:grid">
-              <span>Product Details</span>
-              <span className="text-center">Quantity</span>
-              <span className="text-right">Price</span>
-              <span className="text-right">Total</span>
+              <span>{t("common.products")}</span>
+              <span className="text-center">{t("cart.quantity")}</span>
+              <span className="text-right">{t("cart.unitPrice")}</span>
+              <span className="text-right">{t("cart.total")}</span>
               <span />
             </div>
 
@@ -246,7 +248,7 @@ export default function CartPage() {
                       <span className="text-xs font-semibold text-slate-500 md:hidden">
                         Quantity
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="inline-flex items-center overflow-hidden rounded-xl border border-slate-300 bg-white shadow-2xs">
                         <button
                           type="button"
                           onClick={() =>
@@ -255,11 +257,11 @@ export default function CartPage() {
                             })
                           }
                           aria-label="Decrease quantity"
-                          className="flex h-7 w-7 items-center justify-center rounded border border-slate-300 text-slate-700 hover:border-[#F05C4F]"
+                          className="flex h-8 w-8 items-center justify-center border-r border-slate-300 bg-slate-100 text-slate-900 transition-colors hover:bg-[#FEF2F2] hover:text-[#F05C4F] active:bg-red-100"
                         >
-                          <Minus className="h-3.5 w-3.5" />
+                          <Minus className="h-4 w-4 stroke-[2.5]" />
                         </button>
-                        <span className="w-8 text-center text-sm font-bold">
+                        <span className="min-w-[2.25rem] px-2 text-center text-sm font-extrabold tabular-nums text-slate-900">
                           {item.quantity}
                         </span>
                         <button
@@ -270,9 +272,9 @@ export default function CartPage() {
                             })
                           }
                           aria-label="Increase quantity"
-                          className="flex h-7 w-7 items-center justify-center rounded border border-slate-300 text-slate-700 hover:border-[#F05C4F]"
+                          className="flex h-8 w-8 items-center justify-center border-l border-slate-300 bg-slate-100 text-slate-900 transition-colors hover:bg-[#E6F4F1] hover:text-[#0F766E] active:bg-emerald-100"
                         >
-                          <Plus className="h-3.5 w-3.5" />
+                          <Plus className="h-4 w-4 stroke-[2.5]" />
                         </button>
                       </div>
                     </div>
@@ -321,13 +323,13 @@ export default function CartPage() {
           {/* Order Summary Sidebar */}
           <aside className="h-fit rounded-xl border border-[#F05C4F] bg-white p-5">
             <h2 className="border-b border-slate-100 pb-3 text-lg font-bold text-[#222222]">
-              Order Summary
+              {t("cart.orderSummary")}
             </h2>
 
             {zones.length > 0 && (
               <div className="mt-3">
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
-                  Estimate Delivery Area
+                  {t("checkout.deliveryRegion")}
                 </label>
                 <select
                   value={selectedZoneId}
@@ -336,7 +338,7 @@ export default function CartPage() {
                 >
                   {zones.map((z) => (
                     <option key={z.id} value={z.id}>
-                      {z.name} ({formatBdt(z.methods[0]?.fee ?? 0)})
+                      {tLabel(z.name)} ({formatBdt(z.methods[0]?.fee ?? 0)})
                     </option>
                   ))}
                 </select>
@@ -348,7 +350,7 @@ export default function CartPage() {
                 <Tag className="mr-1.5 h-3.5 w-3.5 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Promo code"
+                  placeholder={t("checkout.enterPromo")}
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
                   className="w-full text-xs uppercase focus:outline-none"
@@ -358,26 +360,26 @@ export default function CartPage() {
                 type="submit"
                 className="h-9 rounded bg-[#128C7E] px-3 text-xs font-bold text-white"
               >
-                Apply
+                {t("common.apply")}
               </button>
             </form>
 
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between text-slate-600">
-                <span>Subtotal</span>
+                <span>{t("cart.subtotal")}</span>
                 <span className="font-semibold text-[#222222]">
                   {formatBdt(summary.subtotal)}
                 </span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>Product Discount</span>
+                <span>{t("cart.productDiscount")}</span>
                 <span className="font-semibold text-[#128C7E]">
                   - {formatBdt(summary.productDiscount)}
                 </span>
               </div>
               {quote && quote.couponDiscount > 0 && (
                 <div className="flex justify-between text-[#128C7E]">
-                  <span>Coupon Discount</span>
+                  <span>{locale === "bn" ? "কুপন ছাড়" : "Coupon Discount"}</span>
                   <span className="font-semibold">
                     - {formatBdt(quote.couponDiscount)}
                   </span>
@@ -387,32 +389,24 @@ export default function CartPage() {
                 <>
                   {(quote.totalWeightGrams ?? 0) > 0 && (
                     <div className="flex justify-between text-slate-600">
-                      <span>Total Weight</span>
+                      <span>{t("cart.parcelWeight")}</span>
                       <span className="font-semibold text-[#222222]">
                         {formatWeight(quote.totalWeightGrams ?? 0)}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between text-slate-600">
-                    <span>
-                      Estimated Delivery
-                      {(quote.weightSurcharge ?? 0) > 0 && (
-                        <span className="block text-[10px] text-slate-400">
-                          Base {formatBdt(quote.baseShippingFee ?? 0)} + Weight{" "}
-                          {formatBdt(quote.weightSurcharge ?? 0)}
-                        </span>
-                      )}
-                    </span>
+                    <span>{t("checkout.deliveryCharge")}</span>
                     <span className="font-semibold text-[#222222]">
                       {quote.shippingFee === 0
-                        ? "FREE"
+                        ? t("common.free")
                         : formatBdt(quote.shippingFee)}
                     </span>
                   </div>
                 </>
               )}
               <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-bold text-[#222222]">
-                <span>Estimated Total</span>
+                <span>{t("cart.estimatedTotal")}</span>
                 <span className="text-[#F05C4F]">
                   {formatBdt(quote ? quote.totalAmount : summary.total)}
                 </span>
@@ -433,7 +427,7 @@ export default function CartPage() {
                   : "pointer-events-none bg-slate-300"
               }`}
             >
-              Proceed to Checkout
+              {t("cart.proceedCheckout")}
             </Link>
           </aside>
         </div>
@@ -443,7 +437,7 @@ export default function CartPage() {
       {recommended.length > 0 && (
         <section className="mt-12">
           <h2 className="mb-4 text-xl font-bold text-[#222222]">
-            You May Like
+            {t("cart.recommended")}
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
             {recommended.map((p) => (

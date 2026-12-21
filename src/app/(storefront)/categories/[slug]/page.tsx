@@ -8,6 +8,7 @@ import {
 } from "@/services/catalog.service";
 import { CatalogExplorer } from "@/components/storefront/CatalogExplorer";
 import type { ProductCardData } from "@/components/storefront/QuickViewModal";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -91,9 +92,10 @@ export default async function CategoryDetailPage({
     })),
   }));
 
+  const { t } = await getServerI18n();
   const breadcrumbs = [
-    { label: "Home", href: "/" },
-    { label: "Categories", href: "/categories" },
+    { label: t("common.home"), href: "/" },
+    { label: t("common.categories"), href: "/categories" },
     ...(category.parent
       ? [{ label: category.parent.name, href: `/categories/${category.parent.slug}` }]
       : []),

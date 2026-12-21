@@ -3,11 +3,14 @@
 import React, { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Mail } from "lucide-react";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export function AdminLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLocale();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +43,10 @@ export function AdminLoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+    <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <div className="flex justify-center">
+        <LanguageSwitcher variant="dark" />
+      </div>
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
           {error}
@@ -52,7 +58,7 @@ export function AdminLoginForm() {
           htmlFor="admin-email"
           className="mb-1 block text-xs font-semibold text-slate-300"
         >
-          Staff Email
+          {t("admin.staffEmail")}
         </label>
         <div className="flex h-11 items-center rounded-lg border border-slate-700 bg-slate-800 px-3 focus-within:border-[#F05C4F]">
           <Mail className="mr-2.5 h-4 w-4 text-slate-400" />
@@ -75,7 +81,7 @@ export function AdminLoginForm() {
           htmlFor="admin-password"
           className="mb-1 block text-xs font-semibold text-slate-300"
         >
-          Password
+          {t("admin.password")}
         </label>
         <PasswordInput
           id="admin-password"
@@ -95,7 +101,7 @@ export function AdminLoginForm() {
         disabled={loading}
         className="h-11 w-full rounded-lg bg-[#F05C4F] text-sm font-bold text-white transition-colors hover:bg-[#df4d40] disabled:opacity-60"
       >
-        {loading ? "Authenticating..." : "Sign In to Admin Portal"}
+        {loading ? t("admin.authenticating") : t("admin.signInPortal")}
       </button>
     </form>
   );

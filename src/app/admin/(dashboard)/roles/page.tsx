@@ -5,6 +5,7 @@ import { Edit2, Plus, Trash2 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface PermissionDto {
   id: string;
@@ -26,6 +27,7 @@ interface RoleDto {
 
 export default function AdminRolesPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.ROLES_READ);
   const canWrite = hasPermission(PERMISSIONS.ROLES_WRITE);
 
@@ -107,10 +109,12 @@ export default function AdminRolesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">
-          Roles &amp; RBAC Permissions
+          {t("admin.nav.roles")}
         </h1>
         <p className="text-xs text-slate-500">
-          Assign granular module permissions for Super Admin, Admin, Manager, Product Manager, Order Manager, and Support Staff
+          {locale === "bn"
+            ? "সুপার অ্যাডমিন, অ্যাডমিন, ম্যানেজার ও সাপোর্ট স্টাফের জন্য মডিউলভিত্তিক পারমিশন নির্ধারণ করুন"
+            : "Assign granular module permissions for Super Admin, Admin, Manager, Product Manager, Order Manager, and Support Staff"}
         </p>
       </div>
 

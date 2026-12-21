@@ -9,6 +9,7 @@ import {
   useClientPagination,
 } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface MenuDto {
   id: string;
@@ -22,6 +23,7 @@ interface MenuDto {
 
 export default function AdminMenusPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.CMS_READ);
   const canWrite = hasPermission(PERMISSIONS.CMS_WRITE);
 
@@ -108,10 +110,12 @@ export default function AdminMenusPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">
-          Navigation Menus
+          {t("admin.nav.menus")}
         </h1>
         <p className="text-xs text-slate-500">
-          Configure header, footer quick/useful links, and mobile drawer items
+          {locale === "bn"
+            ? "হেডার, ফুটার কুইক/ইউজফুল লিংক এবং মোবাইল মেনু আইটেম কনফিগার করুন"
+            : "Configure header, footer quick/useful links, and mobile drawer items"}
         </p>
       </div>
 

@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { calcDiscountPercent, formatBdt } from "@/lib/utils/format";
+import { useLocale } from "@/components/i18n/LocaleProvider";
+import { ProductCard, type ProductCardData } from "./ProductCard";
 import { SafeImage } from "./SafeImage";
 import { useStorefront } from "./StorefrontProviders";
 
@@ -68,24 +70,15 @@ export interface PdpProductDto {
   }>;
 }
 
-export interface PdpRelatedDto {
-  id: string;
-  title: string;
-  slug: string;
-  baseSalePrice: number;
-  weightGrams?: number;
-  ratingAvg: number;
-  imageUrl: string | null;
-}
-
 export function PdpClient({
   product,
   relatedProducts,
 }: {
   product: PdpProductDto;
-  relatedProducts: PdpRelatedDto[];
+  relatedProducts: ProductCardData[];
 }) {
   const router = useRouter();
+  const { locale, t } = useLocale();
   const { addToCart, toggleWishlist, wishlistIds, notify, customer } =
     useStorefront();
 
@@ -217,7 +210,7 @@ export function PdpClient({
       {/* Breadcrumb */}
       <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
         <Link href="/" className="hover:text-[#F05C4F]">
-          Home
+          {t("common.home")}
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
         {product.category.parent && (
@@ -243,8 +236,8 @@ export function PdpClient({
         </span>
       </nav>
 
-      {/* 3-Column Desktop PDP */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[440px_1fr_290px]">
+      {/* 2-Column Standard Desktop PDP (Gallery Left + Product Details Right) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[460px_1fr] lg:gap-8">
         {/* Left: Image Gallery with Hover Magnifier & Click Lightbox Zoom */}
         <div>
           <div
@@ -399,7 +392,7 @@ export function PdpClient({
                 />
               ))}
               <span className="ml-1 text-xs text-slate-500">
-                ({product.reviewCount} reviews)
+                ({product.reviewCount} {t("common.reviews")})
               </span>
             </div>
 
@@ -410,13 +403,15 @@ export function PdpClient({
                   : "bg-red-50 text-red-600"
               }`}
             >
-              {stock > 0 ? `In Stock (${stock} left)` : "Out of Stock"}
+              {stock > 0
+                ? `${t("catalog.inStock")} (${stock} ${t("catalog.left")})`
+                : t("catalog.outOfStock")}
             </span>
 
             {unitWeightGrams > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-bold text-slate-700">
                 <Scale className="h-3.5 w-3.5 text-[#128C7E]" />
-                <span>Weight: {formatWeight(unitWeightGrams)}</span>
+                <span>{t("pdp.weight")}: {formatWeight(unitWeightGrams)}</span>
               </span>
             )}
           </div>
@@ -429,7 +424,7 @@ export function PdpClient({
             {savings > 0 && (
               <div className="flex flex-col">
                 <span className="text-xs font-semibold text-amber-600">
-                  {formatBdt(savings)} Off
+                  {formatBdt(savings)} {locale === "bn" ? "ছাড়" : "Off"}
                 </span>
                 <span className="text-sm font-medium text-slate-400 line-through">
                   {formatBdt(regPrice)}
@@ -448,7 +443,7 @@ export function PdpClient({
           {uniqueSizes.length > 0 && (
             <div className="mt-5">
               <p className="mb-2 text-sm font-semibold text-[#333333]">
-                Select Size:
+                {t("pdp.selectSize")}
               </p>
               <div className="flex flex-wrap gap-2">
                 {uniqueSizes.map((sz) => {
@@ -478,7 +473,7 @@ export function PdpClient({
           {uniqueColors.length > 0 && (
             <div className="mt-4">
               <p className="mb-2 text-sm font-semibold text-[#333333]">
-                Color: <span className="text-[#128C7E]">{variant?.colorName}</span>
+                {t("pdp.selectColor")} <span className="text-[#128C7E]">{variant?.colorName}</span>
               </p>
               <div className="flex flex-wrap gap-2">
                 {uniqueColors.map((col) => {
@@ -587,7 +582,7 @@ export function PdpClient({
               className="flex h-[50px] min-w-[155px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[5px] bg-[var(--shop-primary,#F05C4F)] px-5 text-base font-bold text-white transition-all duration-200 hover:bg-[var(--shop-primary-hover,#df4d40)] hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.98]"
             >
               <ShoppingCart className="h-4 w-4" />
-              <span>{stock <= 0 ? "Out of Stock" : "Add to Cart"}</span>
+              <span>{stock <= 0 ? t("catalog.outOfStock") : busy ? t("pdp.addingBtn") : t("pdp.addToCartBtn")}</span>
             </button>
 
             <button
@@ -597,27 +592,27 @@ export function PdpClient({
               className="flex h-[50px] min-w-[155px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[5px] bg-[var(--shop-secondary,#128C7E)] px-5 text-[15px] font-bold text-white transition-all duration-200 hover:bg-[var(--shop-secondary-hover,#0e7367)] hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.98]"
             >
               <ShoppingBag className="h-4 w-4" />
-              <span>Order Now</span>
+              <span>{t("pdp.orderNowBtn")}</span>
             </button>
           </div>
 
           {/* Metadata */}
           <div className="mt-6 space-y-1.5 border-t border-slate-100 pt-4 text-xs text-slate-600">
             <p>
-              <span className="font-semibold text-slate-800">SKU:</span>{" "}
+              <span className="font-semibold text-slate-800">{t("pdp.sku")}:</span>{" "}
               {variant?.sku || "N/A"}
             </p>
             {unitWeightGrams > 0 && (
               <p>
-                <span className="font-semibold text-slate-800">Product Weight:</span>{" "}
+                <span className="font-semibold text-slate-800">{t("pdp.productWeight")}:</span>{" "}
                 {formatWeight(unitWeightGrams)}
                 {qty > 1
-                  ? ` (Selected ${qty}x: ${formatWeight(unitWeightGrams * qty)})`
+                  ? ` (${qty}x: ${formatWeight(unitWeightGrams * qty)})`
                   : ""}
               </p>
             )}
             <p>
-              <span className="font-semibold text-slate-800">Category:</span>{" "}
+              <span className="font-semibold text-slate-800">{t("pdp.category")}:</span>{" "}
               <Link
                 href={`/categories/${product.category.slug}`}
                 className="text-[#F05C4F] hover:underline"
@@ -627,7 +622,7 @@ export function PdpClient({
             </p>
             {product.brand && (
               <p>
-                <span className="font-semibold text-slate-800">Brand:</span>{" "}
+                <span className="font-semibold text-slate-800">{t("pdp.brand")}:</span>{" "}
                 <Link
                   href={`/brands/${product.brand.slug}`}
                   className="text-[#F05C4F] hover:underline"
@@ -638,56 +633,15 @@ export function PdpClient({
             )}
           </div>
         </div>
-
-        {/* Right: Related Products Sidebar */}
-        <aside className="rounded-xl border border-[#EBEBEB] bg-white p-4">
-          <h2 className="mb-3 border-b border-slate-100 pb-2 text-lg font-bold text-[#222222]">
-            Related Products
-          </h2>
-          {relatedProducts.length === 0 ? (
-            <p className="text-xs text-slate-500">No related products yet.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {relatedProducts.map((rel) => (
-                <Link
-                  key={rel.id}
-                  href={`/product/${rel.slug}`}
-                  className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition-all duration-200 hover:bg-slate-50"
-                >
-                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-slate-100 bg-white">
-                    <SafeImage
-                      src={rel.imageUrl}
-                      alt={rel.title}
-                      className="h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="line-clamp-2 text-xs font-semibold text-[#222222] transition-colors group-hover:text-[#F05C4F]">
-                      {rel.title}
-                    </p>
-                    <p className="mt-0.5 text-sm font-bold text-[#F05C4F]">
-                      {formatBdt(rel.baseSalePrice)}
-                    </p>
-                    {(rel.weightGrams ?? 0) > 0 && (
-                      <p className="mt-0.5 text-[11px] font-medium text-slate-500">
-                        Weight: {formatWeight(rel.weightGrams ?? 0)}
-                      </p>
-                    )}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </aside>
       </div>
 
       {/* Below Fold: Pill Tabs (Description | Specifications | Reviews) */}
       <div className="mt-8 rounded-xl border border-[#EBEBEB] bg-white p-5">
         <div className="flex flex-wrap gap-2.5 border-b border-slate-100 pb-4">
           {[
-            { id: "description", label: "Description" },
-            { id: "specs", label: "Specifications" },
-            { id: "reviews", label: `Reviews (${product.reviews.length})` },
+            { id: "description", label: t("pdp.description") },
+            { id: "specs", label: t("pdp.specifications") },
+            { id: "reviews", label: `${t("pdp.customerReviews")} (${product.reviews.length})` },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -799,11 +753,11 @@ export function PdpClient({
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
               <div className="space-y-4">
                 <h3 className="text-base font-bold text-[#222222]">
-                  Customer Reviews
+                  {t("pdp.customerReviews")}
                 </h3>
                 {product.reviews.length === 0 ? (
                   <p className="text-sm text-slate-500">
-                    No approved reviews yet. Be the first to review this product!
+                    {t("pdp.noReviews")}
                   </p>
                 ) : (
                   product.reviews.map((rev) => (
@@ -859,7 +813,7 @@ export function PdpClient({
                 className="space-y-3 rounded-xl border border-slate-200 p-4"
               >
                 <h3 className="text-base font-bold text-[#222222]">
-                  Write a Review
+                  {t("pdp.writeReview")}
                 </h3>
                 {!customer && (
                   <input
@@ -914,7 +868,7 @@ export function PdpClient({
                   disabled={reviewSubmitting}
                   className="rounded bg-[#128C7E] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0e7367] disabled:opacity-60"
                 >
-                  {reviewSubmitting ? "Submitting..." : "Submit Review"}
+                  {reviewSubmitting ? t("common.saving") : t("pdp.submitReview")}
                 </button>
               </form>
             </div>
@@ -1016,6 +970,32 @@ export function PdpClient({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Full-Width Standard Related Products Grid Below Details & Tabs */}
+      {relatedProducts.length > 0 && (
+        <section className="mt-10">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="h-6 w-1 rounded-full bg-[var(--shop-primary,#F05C4F)]" />
+              <h2 className="text-[20px] font-extrabold tracking-tight text-slate-900 md:text-[24px]">
+                {t("pdp.relatedProducts")}
+              </h2>
+            </div>
+            <Link
+              href={`/categories/${product.category.slug}`}
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-[#F05C4F] hover:text-[#F05C4F]"
+            >
+              <span>{t("common.viewAll")}</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {relatedProducts.map((rel) => (
+              <ProductCard key={rel.id} product={rel} />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

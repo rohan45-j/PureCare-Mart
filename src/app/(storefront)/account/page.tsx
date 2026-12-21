@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { AddressFormModal } from "@/components/storefront/AddressFormModal";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import {
   useStorefront,
   type SavedAddressDto,
@@ -28,6 +29,7 @@ import {
 
 export default function CustomerAccountPage() {
   const router = useRouter();
+  const { locale, t, tLabel } = useLocale();
   const { refreshAuth, refreshAddresses, notify } = useStorefront();
 
   const [name, setName] = useState("");
@@ -55,7 +57,8 @@ export default function CustomerAccountPage() {
       }
       const json = await res.json();
       if (json.success && json.data) {
-        setName(json.data.name ?? "");
+        const rawName = (json.data.name ?? "").trim();
+        setName(/^Customer \d{4}$/.test(rawName) ? "" : rawName);
         setPhone(json.data.phone ?? "");
         setEmail(json.data.email ?? "");
         setAddresses(json.data.addresses ?? []);
@@ -175,11 +178,11 @@ export default function CustomerAccountPage() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-                {name || "My Account"}
+                {name || t("account.title")}
               </h1>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4F1] px-2.5 py-0.5 text-[11px] font-bold text-[#128C7E]">
                 <CheckCircle2 className="h-3 w-3" />
-                Verified Customer
+                {locale === "bn" ? "যাচাইকৃত ক্রেতা" : "Verified Customer"}
               </span>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 sm:text-sm">
@@ -205,14 +208,14 @@ export default function CustomerAccountPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#128C7E] bg-white px-4 py-2 text-xs font-bold text-[#128C7E] shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#128C7E] hover:text-white active:scale-95"
           >
             <Package className="h-4 w-4" />
-            <span>Order History</span>
+            <span>{t("account.myOrders")}</span>
           </Link>
           <Link
             href="/my-wishlist"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F05C4F] hover:text-[#F05C4F] active:scale-95"
           >
             <Heart className="h-4 w-4" />
-            <span>Wishlist</span>
+            <span>{t("account.wishlist")}</span>
           </Link>
           <button
             type="button"
@@ -220,7 +223,7 @@ export default function CustomerAccountPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-red-300 hover:bg-red-50 hover:text-red-600 active:scale-95"
           >
             <LogOut className="h-4 w-4" />
-            <span>Logout</span>
+            <span>{t("account.logout")}</span>
           </button>
         </div>
       </div>
@@ -239,10 +242,10 @@ export default function CustomerAccountPage() {
               </span>
               <div>
                 <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                  Profile Details
+                  {t("account.profileDetails")}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Update your name and contact email
+                  {t("account.profileSub")}
                 </p>
               </div>
             </div>
@@ -253,7 +256,7 @@ export default function CustomerAccountPage() {
                   htmlFor="profile-name"
                   className="mb-1 block text-xs font-semibold text-slate-700"
                 >
-                  Full Name
+                  {t("account.fullName")}
                 </label>
                 <div className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-3 transition-all focus-within:border-[#128C7E] focus-within:ring-4 focus-within:ring-[#128C7E]/10">
                   <User className="mr-2.5 h-4 w-4 text-slate-400" />
@@ -261,9 +264,10 @@ export default function CustomerAccountPage() {
                     id="profile-name"
                     type="text"
                     required
+                    placeholder={t("account.fullNamePlaceholder")}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full text-sm text-slate-900 focus:outline-none"
+                    className="w-full text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
                   />
                 </div>
               </div>
@@ -273,7 +277,7 @@ export default function CustomerAccountPage() {
                   htmlFor="profile-phone"
                   className="mb-1 block text-xs font-semibold text-slate-700"
                 >
-                  Phone Number
+                  {t("account.phoneNumber")}
                 </label>
                 <div className="flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
                   <Phone className="mr-2.5 h-4 w-4 text-slate-400" />
@@ -292,7 +296,7 @@ export default function CustomerAccountPage() {
                   htmlFor="profile-email"
                   className="mb-1 block text-xs font-semibold text-slate-700"
                 >
-                  Email Address
+                  {t("account.emailAddress")}
                 </label>
                 <div className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-3 transition-all focus-within:border-[#128C7E] focus-within:ring-4 focus-within:ring-[#128C7E]/10">
                   <Mail className="mr-2.5 h-4 w-4 text-slate-400" />
@@ -417,10 +421,10 @@ export default function CustomerAccountPage() {
                 </span>
                 <div>
                   <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                    Saved Addresses
+                    {t("account.savedAddresses")}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Manage your delivery locations for faster checkout
+                    {t("account.savedAddressesSub")}
                   </p>
                 </div>
               </div>
@@ -433,7 +437,7 @@ export default function CustomerAccountPage() {
                 className="inline-flex items-center gap-1 rounded-xl bg-[#F05C4F] px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition-all duration-200 hover:bg-[#df4d40] active:scale-95"
               >
                 <Plus className="h-3.5 w-3.5" />
-                <span>Add Address</span>
+                <span>{t("location.addAddress")}</span>
               </button>
             </div>
 
@@ -441,10 +445,7 @@ export default function CustomerAccountPage() {
               <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center">
                 <MapPin className="mx-auto mb-2 h-8 w-8 text-slate-300" />
                 <p className="text-sm font-medium text-slate-600">
-                  No saved addresses yet.
-                </p>
-                <p className="mt-1 text-xs text-slate-400">
-                  Add Home, Office, or Hometown delivery addresses for 1-click checkout.
+                  {t("account.noAddresses")}
                 </p>
               </div>
             ) : (
@@ -457,7 +458,7 @@ export default function CustomerAccountPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold text-slate-900">
-                          {addr.label}
+                          {tLabel(addr.label)}
                         </span>
                         {addr.isDefault && (
                           <span className="rounded-full bg-[#E6F4F1] px-2.5 py-0.5 text-[10px] font-bold text-[#128C7E]">

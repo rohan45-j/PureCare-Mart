@@ -251,6 +251,25 @@ export async function placeOrder(params: {
         },
       });
       resolvedCustomerId = cust.id;
+    } else if (params.customerName.trim()) {
+      const existingCust = await tx.customer.findUnique({
+        where: { id: resolvedCustomerId },
+        select: { name: true, email: true },
+      });
+      const hasGeneratedOrEmptyName =
+        !existingCust?.name?.trim() ||
+        /^Customer \d{4}$/.test(existingCust.name.trim());
+      if (existingCust && hasGeneratedOrEmptyName) {
+        await tx.customer.update({
+          where: { id: resolvedCustomerId },
+          data: {
+            name: params.customerName.trim(),
+            ...(!existingCust.email && params.customerEmail?.trim()
+              ? { email: params.customerEmail.trim().toLowerCase() }
+              : {}),
+          },
+        });
+      }
     }
 
     // 2. Atomic stock deduction for every ordered line item

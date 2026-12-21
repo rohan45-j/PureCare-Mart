@@ -35,34 +35,37 @@ import {
   X,
 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/constants/permissions";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { formatBdt } from "@/lib/utils/format";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { ScrollToTopButton } from "@/components/ui/ScrollToTopButton";
 import { useAdmin } from "./AdminProviders";
 
 interface NavItem {
-  label: string;
+  labelKey: TranslationKey;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   permission: string;
 }
 
 interface NavGroup {
-  title: string;
+  titleKey: TranslationKey;
   items: NavItem[];
 }
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    title: "Overview",
+    titleKey: "admin.group.overview",
     items: [
       {
-        label: "Dashboard",
+        labelKey: "admin.nav.dashboard",
         href: "/admin",
         icon: LayoutDashboard,
         permission: PERMISSIONS.ANALYTICS_READ,
       },
       {
-        label: "Reports",
+        labelKey: "admin.nav.reports",
         href: "/admin/reports",
         icon: BarChart3,
         permission: PERMISSIONS.REPORTS_READ,
@@ -70,28 +73,28 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: "Catalog & Stock",
+    titleKey: "admin.group.catalog",
     items: [
       {
-        label: "Products",
+        labelKey: "admin.nav.products",
         href: "/admin/products",
         icon: Package,
         permission: PERMISSIONS.PRODUCTS_READ,
       },
       {
-        label: "Categories",
+        labelKey: "admin.nav.categories",
         href: "/admin/categories",
         icon: FolderTree,
         permission: PERMISSIONS.CATEGORIES_READ,
       },
       {
-        label: "Brands",
+        labelKey: "admin.nav.brands",
         href: "/admin/brands",
         icon: Award,
         permission: PERMISSIONS.BRANDS_READ,
       },
       {
-        label: "Inventory",
+        labelKey: "admin.nav.inventory",
         href: "/admin/inventory",
         icon: Warehouse,
         permission: PERMISSIONS.INVENTORY_READ,
@@ -99,34 +102,34 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: "Sales & Operations",
+    titleKey: "admin.group.sales",
     items: [
       {
-        label: "Orders",
+        labelKey: "admin.nav.orders",
         href: "/admin/orders",
         icon: ShoppingBag,
         permission: PERMISSIONS.ORDERS_READ,
       },
       {
-        label: "Customers",
+        labelKey: "admin.nav.customers",
         href: "/admin/customers",
         icon: Users,
         permission: PERMISSIONS.CUSTOMERS_READ,
       },
       {
-        label: "Coupons",
+        labelKey: "admin.nav.coupons",
         href: "/admin/coupons",
         icon: Ticket,
         permission: PERMISSIONS.COUPONS_READ,
       },
       {
-        label: "Payments",
+        labelKey: "admin.nav.payments",
         href: "/admin/payments",
         icon: CreditCard,
         permission: PERMISSIONS.PAYMENTS_READ,
       },
       {
-        label: "Shipping",
+        labelKey: "admin.nav.shipping",
         href: "/admin/shipping",
         icon: Truck,
         permission: PERMISSIONS.SHIPPING_READ,
@@ -134,34 +137,34 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: "Storefront & CMS",
+    titleKey: "admin.group.cms",
     items: [
       {
-        label: "Homepage",
+        labelKey: "admin.nav.homepage",
         href: "/admin/homepage",
         icon: LayoutTemplate,
         permission: PERMISSIONS.CMS_READ,
       },
       {
-        label: "Banners",
+        labelKey: "admin.nav.banners",
         href: "/admin/banners",
         icon: ImageIcon,
         permission: PERMISSIONS.CMS_READ,
       },
       {
-        label: "Menus",
+        labelKey: "admin.nav.menus",
         href: "/admin/menus",
         icon: ListTree,
         permission: PERMISSIONS.CMS_READ,
       },
       {
-        label: "Pages",
+        labelKey: "admin.nav.pages",
         href: "/admin/pages",
         icon: FileText,
         permission: PERMISSIONS.CMS_READ,
       },
       {
-        label: "Reviews",
+        labelKey: "admin.nav.reviews",
         href: "/admin/reviews",
         icon: MessageSquare,
         permission: PERMISSIONS.REVIEWS_READ,
@@ -169,22 +172,22 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: "Access & Settings",
+    titleKey: "admin.group.access",
     items: [
       {
-        label: "Admin Users",
+        labelKey: "admin.nav.users",
         href: "/admin/users",
         icon: UserCog,
         permission: PERMISSIONS.USERS_READ,
       },
       {
-        label: "Roles & RBAC",
+        labelKey: "admin.nav.roles",
         href: "/admin/roles",
         icon: Shield,
         permission: PERMISSIONS.ROLES_READ,
       },
       {
-        label: "Store Settings",
+        labelKey: "admin.nav.settings",
         href: "/admin/settings",
         icon: Settings,
         permission: PERMISSIONS.SETTINGS_READ,
@@ -223,6 +226,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const { admin, hasPermission } = useAdmin();
+  const { t } = useLocale();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -323,11 +327,20 @@ export function AdminShell({
     items: group.items.filter((item) => hasPermission(item.permission)),
   })).filter((group) => group.items.length > 0);
 
+  const allNavItems = NAV_GROUPS.flatMap((g) => g.items);
   const segments = pathname.split("/").filter(Boolean);
-  const breadcrumbs = segments.map((seg, idx) => ({
-    label: seg === "admin" ? "Dashboard" : seg.replace(/-/g, " "),
-    href: "/" + segments.slice(0, idx + 1).join("/"),
-  }));
+  const breadcrumbs = segments.map((seg, idx) => {
+    const href = "/" + segments.slice(0, idx + 1).join("/");
+    const matched = allNavItems.find((item) => item.href === href);
+    return {
+      label: matched
+        ? t(matched.labelKey)
+        : seg === "admin"
+          ? t("admin.nav.dashboard")
+          : seg.replace(/-/g, " "),
+      href,
+    };
+  });
 
   const sidebarBody = (isCollapsed: boolean) => (
     <div className="flex h-full min-h-0 flex-col bg-slate-900 text-slate-100">
@@ -368,10 +381,10 @@ export function AdminShell({
 
       <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4 [scrollbar-color:#475569_#0f172a] [scrollbar-width:thin]">
         {visibleGroups.map((group) => (
-          <div key={group.title}>
+          <div key={group.titleKey}>
             {!isCollapsed && (
               <p className="mb-1.5 px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {group.title}
+                {t(group.titleKey)}
               </p>
             )}
             <div className="space-y-0.5">
@@ -381,12 +394,13 @@ export function AdminShell({
                   item.href === "/admin"
                     ? pathname === "/admin"
                     : pathname.startsWith(item.href);
+                const labelText = t(item.labelKey);
 
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    title={isCollapsed ? item.label : undefined}
+                    title={isCollapsed ? labelText : undefined}
                     className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 ${
                       active
                         ? "bg-[#F05C4F] text-white shadow-sm"
@@ -395,7 +409,7 @@ export function AdminShell({
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     {!isCollapsed && (
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{labelText}</span>
                     )}
                   </Link>
                 );
@@ -487,8 +501,9 @@ export function AdminShell({
             </nav>
           </div>
 
-          {/* Global Search + Notifications + Profile */}
+          {/* Global Search + Language + Notifications + Profile */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <LanguageSwitcher compact />
             <button
               type="button"
               onClick={() => setMobileSearchOpen((s) => !s)}
@@ -506,7 +521,7 @@ export function AdminShell({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onFocus={() => searchQuery.length >= 2 && setSearchOpen(true)}
-                  placeholder="Search orders, products, customers..."
+                  placeholder={t("admin.searchPlaceholder")}
                   className="w-full bg-transparent text-xs focus:outline-none"
                 />
               </div>
@@ -517,7 +532,7 @@ export function AdminShell({
                   searchResults.products.length === 0 &&
                   searchResults.customers.length === 0 ? (
                     <p className="p-3 text-center text-xs text-slate-500">
-                      No matching records found.
+                      {t("admin.noSearchMatches")}
                     </p>
                   ) : (
                     <div className="max-h-80 space-y-2 overflow-y-auto text-xs">
@@ -611,7 +626,7 @@ export function AdminShell({
                 <div className="fixed right-3 top-[68px] z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:right-0 sm:top-11">
                   <div className="flex items-center justify-between border-b px-3.5 py-2.5">
                     <span className="text-xs font-bold text-slate-800">
-                      Notifications ({unreadCount} unread)
+                      {t("admin.notifications")} ({unreadCount} {t("admin.unread")})
                     </span>
                     {unreadCount > 0 && (
                       <button
@@ -619,14 +634,14 @@ export function AdminShell({
                         onClick={markAllNotificationsRead}
                         className="text-[11px] font-semibold text-[#128C7E] hover:underline"
                       >
-                        Mark all read
+                        {t("admin.markAllRead")}
                       </button>
                     )}
                   </div>
                   <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto">
                     {notifications.length === 0 ? (
                       <p className="p-4 text-center text-xs text-slate-500">
-                        No notifications yet.
+                        {t("admin.noNotifications")}
                       </p>
                     ) : (
                       notifications.map((n) => (
@@ -686,7 +701,7 @@ export function AdminShell({
                     className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    <span>View Storefront</span>
+                    <span>{t("admin.viewStore")}</span>
                   </Link>
                   <button
                     type="button"
@@ -694,7 +709,7 @@ export function AdminShell({
                     className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
                   >
                     <LogOut className="h-3.5 w-3.5" />
-                    <span>Sign Out</span>
+                    <span>{t("admin.logout")}</span>
                   </button>
                 </div>
               )}
@@ -711,7 +726,7 @@ export function AdminShell({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search orders, products, customers..."
+                placeholder={t("admin.searchPlaceholder")}
                 className="w-full bg-transparent text-xs focus:outline-none"
               />
             </div>

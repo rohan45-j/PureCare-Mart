@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Grid, Home, MessageCircle, User } from "lucide-react";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { ScrollToTopButton } from "@/components/ui/ScrollToTopButton";
 import { useStorefront } from "./StorefrontProviders";
 
@@ -16,6 +17,7 @@ export function MobileBottomNavAndChat({
 }) {
   const pathname = usePathname();
   const { customer } = useStorefront();
+  const { t } = useLocale();
 
   // Hide floating widgets when the footer is in view so they never overlap it.
   const [footerVisible, setFooterVisible] = useState(false);
@@ -73,7 +75,7 @@ export function MobileBottomNavAndChat({
           }`}
         >
           <Home className="h-5 w-5" />
-          <span>Home</span>
+          <span>{t("mobileNav.home")}</span>
         </Link>
 
         <Link
@@ -85,7 +87,7 @@ export function MobileBottomNavAndChat({
           }`}
         >
           <Grid className="h-5 w-5" />
-          <span>Categories</span>
+          <span>{t("mobileNav.categories")}</span>
         </Link>
 
         <a
@@ -95,7 +97,7 @@ export function MobileBottomNavAndChat({
           className="mx-auto flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-semibold text-slate-600 transition-all duration-150 active:scale-95"
         >
           <MessageCircle className="h-5 w-5" />
-          <span>Chat</span>
+          <span>{t("mobileNav.chat")}</span>
         </a>
 
         <Link
@@ -107,7 +109,7 @@ export function MobileBottomNavAndChat({
           }`}
         >
           <User className="h-5 w-5" />
-          <span>Account</span>
+          <span>{customer ? t("mobileNav.account") : t("mobileNav.login")}</span>
         </Link>
       </nav>
       )}

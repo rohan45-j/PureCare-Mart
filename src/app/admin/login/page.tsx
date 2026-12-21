@@ -2,10 +2,12 @@ import React, { Suspense } from "react";
 import { ShieldCheck } from "lucide-react";
 import { getPublicStoreBootstrap } from "@/services/cms.service";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminLoginPage() {
+  const { locale, t } = await getServerI18n();
   let storeName = "PureCare Mart";
   let logoUrl: string | null = "/images/brand-logo.svg";
 
@@ -37,17 +39,19 @@ export default async function AdminLoginPage() {
             </div>
           )}
           <h1 className="mt-3 text-xl font-extrabold text-white">
-            {storeName} Admin Portal
+            {storeName} {t("admin.staffLoginTitle")}
           </h1>
           <p className="mt-1 text-xs text-slate-400">
-            Authorized staff sign-in with role-based access control
+            {locale === "bn"
+              ? "অনুমোদিত স্টাফ সাইন-ইন ও রোল-ভিত্তিক অ্যাক্সেস"
+              : "Authorized staff sign-in with role-based access control"}
           </p>
         </div>
 
         <Suspense
           fallback={
             <div className="mt-6 text-center text-xs text-slate-400">
-              Loading login...
+              {t("common.loading")}
             </div>
           }
         >

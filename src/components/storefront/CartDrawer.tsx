@@ -18,6 +18,7 @@ import {
   resolveZoneForAddress,
 } from "@/lib/shipping/weight-and-location";
 import { formatBdt } from "@/lib/utils/format";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { SafeImage } from "./SafeImage";
 import { useStorefront } from "./StorefrontProviders";
 
@@ -31,6 +32,7 @@ interface ZoneDto {
 export function CartDrawer() {
   const pathname = usePathname();
   const router = useRouter();
+  const { t, tLabel } = useLocale();
   const {
     items,
     summary,
@@ -124,11 +126,11 @@ export function CartDrawer() {
 
   const locationText = deliveryLocation
     ? deliveryLocation.label
-      ? `${deliveryLocation.label} • ${deliveryLocation.area || deliveryLocation.city}`
+      ? `${tLabel(deliveryLocation.label)} • ${deliveryLocation.area || tLabel(deliveryLocation.city)}`
       : deliveryLocation.area
-        ? `${deliveryLocation.area}, ${deliveryLocation.city}`
-        : deliveryLocation.city
-    : "Select delivery location";
+        ? `${deliveryLocation.area}, ${tLabel(deliveryLocation.city)}`
+        : tLabel(deliveryLocation.city)
+    : t("header.selectLocation");
 
   return (
     <div
@@ -153,11 +155,11 @@ export function CartDrawer() {
             </span>
             <div>
               <h2 className="text-base font-extrabold text-slate-900">
-                My Cart
+                {t("cart.myCart")}
               </h2>
               <p className="text-[11px] font-medium text-slate-500">
-                {summary.itemCount} {summary.itemCount === 1 ? "item" : "items"}{" "}
-                ({summary.selectedCount} selected)
+                {summary.itemCount} {summary.itemCount === 1 ? t("common.item") : t("common.items")}{" "}
+                ({summary.selectedCount} {t("cart.selected")})
               </p>
             </div>
           </div>
@@ -184,14 +186,14 @@ export function CartDrawer() {
               {locationText}
             </span>
           </span>
-          <span className="shrink-0 font-bold text-[#128C7E]">Change</span>
+          <span className="shrink-0 font-bold text-[#128C7E]">{t("header.change")}</span>
         </button>
 
         {/* Scrollable Cart Items */}
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
           {cartLoading ? (
             <div className="py-12 text-center text-sm text-slate-500">
-              Loading your cart...
+              {t("common.loading")}
             </div>
           ) : items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
@@ -199,17 +201,17 @@ export function CartDrawer() {
                 <ShoppingBag className="h-8 w-8 text-slate-400" />
               </div>
               <h3 className="text-base font-bold text-slate-900">
-                Your cart is empty
+                {t("cart.emptyTitle")}
               </h3>
               <p className="mt-1 max-w-[240px] text-xs text-slate-500">
-                Add baby diapers, wipes, formula, or family essentials to get started.
+                {t("cart.emptySubtitle")}
               </p>
               <Link
                 href="/products"
                 onClick={() => setCartDrawerOpen(false)}
                 className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#F05C4F] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#df4d40]"
               >
-                Browse Products
+                {t("cart.browseProducts")}
               </Link>
             </div>
           ) : (
@@ -283,8 +285,8 @@ export function CartDrawer() {
                           : ""}
                       </p>
 
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50">
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center overflow-hidden rounded-xl border border-slate-300 bg-white shadow-2xs">
                           <button
                             type="button"
                             onClick={() =>
@@ -293,11 +295,11 @@ export function CartDrawer() {
                               })
                             }
                             aria-label="Decrease quantity"
-                            className="flex h-7 w-7 items-center justify-center rounded-l-lg text-slate-600 hover:bg-slate-200/70"
+                            className="flex h-8 w-8 items-center justify-center border-r border-slate-300 bg-slate-100 text-slate-900 transition-colors hover:bg-[#FEF2F2] hover:text-[#F05C4F] active:bg-red-100"
                           >
-                            <Minus className="h-3 w-3" />
+                            <Minus className="h-4 w-4 stroke-[2.5]" />
                           </button>
-                          <span className="w-7 text-center text-xs font-bold text-slate-900">
+                          <span className="min-w-[2.25rem] px-2 text-center text-sm font-extrabold tabular-nums text-slate-900">
                             {item.quantity}
                           </span>
                           <button
@@ -308,9 +310,9 @@ export function CartDrawer() {
                               })
                             }
                             aria-label="Increase quantity"
-                            className="flex h-7 w-7 items-center justify-center rounded-r-lg text-slate-600 hover:bg-slate-200/70"
+                            className="flex h-8 w-8 items-center justify-center border-l border-slate-300 bg-slate-100 text-slate-900 transition-colors hover:bg-[#E6F4F1] hover:text-[#0F766E] active:bg-emerald-100"
                           >
-                            <Plus className="h-3 w-3" />
+                            <Plus className="h-4 w-4 stroke-[2.5]" />
                           </button>
                         </div>
 
@@ -338,14 +340,14 @@ export function CartDrawer() {
           <div className="border-t border-slate-200 bg-slate-50/90 px-4 py-4 sm:px-5">
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between text-slate-600">
-                <span>Subtotal</span>
+                <span>{t("cart.subtotal")}</span>
                 <span className="font-semibold text-slate-900">
                   {formatBdt(summary.subtotal)}
                 </span>
               </div>
               {summary.productDiscount > 0 && (
                 <div className="flex justify-between text-slate-600">
-                  <span>Discount</span>
+                  <span>{t("cart.discount")}</span>
                   <span className="font-semibold text-[#128C7E]">
                     − {formatBdt(summary.productDiscount)}
                   </span>
@@ -353,7 +355,7 @@ export function CartDrawer() {
               )}
               {quote && (quote.totalWeightGrams ?? 0) > 0 && (
                 <div className="flex justify-between text-slate-600">
-                  <span>Parcel Weight</span>
+                  <span>{t("cart.parcelWeight")}</span>
                   <span className="font-semibold text-slate-800">
                     {formatWeight(quote.totalWeightGrams ?? 0)}
                   </span>
@@ -362,23 +364,17 @@ export function CartDrawer() {
               {quote && matchedZone && (
                 <div className="flex justify-between text-slate-600">
                   <span>
-                    Delivery ({matchedZone.name})
-                    {(quote.weightSurcharge ?? 0) > 0 && (
-                      <span className="block text-[10px] text-slate-400">
-                        Base {formatBdt(quote.baseShippingFee ?? 0)} + Weight{" "}
-                        {formatBdt(quote.weightSurcharge ?? 0)}
-                      </span>
-                    )}
+                    {t("cart.delivery")} ({tLabel(matchedZone.name)})
                   </span>
                   <span className="font-semibold text-slate-900">
                     {quote.shippingFee === 0
-                      ? "FREE"
+                      ? t("common.free")
                       : formatBdt(quote.shippingFee)}
                   </span>
                 </div>
               )}
               <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-sm font-extrabold text-slate-900">
-                <span>Estimated Total</span>
+                <span>{t("cart.estimatedTotal")}</span>
                 <span className="text-lg text-[#F05C4F]">
                   {formatBdt(quote ? quote.totalAmount : summary.total)}
                 </span>
@@ -400,7 +396,7 @@ export function CartDrawer() {
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F05C4F] to-[#ff6a5b] py-3 text-sm font-bold text-white shadow-md shadow-[#F05C4F]/25 transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span>Proceed to Checkout</span>
+                <span>{t("cart.proceedCheckout")}</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
               <Link
@@ -408,7 +404,7 @@ export function CartDrawer() {
                 onClick={() => setCartDrawerOpen(false)}
                 className="block text-center text-xs font-bold text-[#128C7E] hover:underline"
               >
-                View Full Cart Page
+                {t("cart.viewFullCart")}
               </Link>
             </div>
           </div>

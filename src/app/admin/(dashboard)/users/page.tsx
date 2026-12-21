@@ -9,6 +9,7 @@ import {
   useClientPagination,
 } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface StaffDto {
   id: string;
@@ -21,6 +22,7 @@ interface StaffDto {
 
 export default function AdminUsersPage() {
   const { admin: currentAdmin, hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.USERS_READ);
   const canWrite = hasPermission(PERMISSIONS.USERS_WRITE);
 
@@ -115,9 +117,11 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Admin Staff Users</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t("admin.nav.users")}</h1>
         <p className="text-xs text-slate-500">
-          Manage administrative team accounts and assigned RBAC roles
+          {locale === "bn"
+            ? "অ্যাডমিন টিম অ্যাকাউন্ট ও নির্ধারিত RBAC রোল পরিচালনা করুন"
+            : "Manage administrative team accounts and assigned RBAC roles"}
         </p>
       </div>
 

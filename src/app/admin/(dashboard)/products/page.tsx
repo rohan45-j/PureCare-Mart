@@ -10,6 +10,7 @@ import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { SearchableMultiSelect } from "@/components/admin/SearchableMultiSelect";
 import { SearchableSelect } from "@/components/admin/SearchableSelect";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface VariantForm {
   id?: string;
@@ -61,6 +62,7 @@ interface ProductDto {
 
 export default function AdminProductsPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.PRODUCTS_READ);
   const canWrite = hasPermission(PERMISSIONS.PRODUCTS_WRITE);
   const canDelete = hasPermission(PERMISSIONS.PRODUCTS_DELETE);
@@ -403,9 +405,13 @@ export default function AdminProductsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Products</h1>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {t("admin.nav.products")}
+          </h1>
           <p className="text-xs text-slate-500">
-            Manage catalog items, variants, pricing, images, and SEO metadata
+            {locale === "bn"
+              ? "ক্যাটালগ পণ্য, ভ্যারিয়েন্ট, দাম, ওজন, ছবি এবং এসইও মেটাডাটা পরিচালনা করুন"
+              : "Manage catalog items, variants, pricing, images, and SEO metadata"}
           </p>
         </div>
         {canWrite && (
@@ -415,7 +421,7 @@ export default function AdminProductsPage() {
             className="flex items-center gap-1.5 rounded-lg bg-[#F05C4F] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#df4d40]"
           >
             <Plus className="h-4 w-4" />
-            <span>Add Product</span>
+            <span>{locale === "bn" ? "পণ্য যোগ করুন" : "Add Product"}</span>
           </button>
         )}
       </div>
@@ -431,7 +437,7 @@ export default function AdminProductsPage() {
               setQ(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by product title..."
+            placeholder={locale === "bn" ? "পণ্যের নাম দিয়ে খুঁজুন..." : "Search by product title..."}
             className="w-full text-xs focus:outline-none"
           />
         </div>
@@ -442,9 +448,9 @@ export default function AdminProductsPage() {
             setPage(1);
           }}
           options={categories.map((c) => ({ value: c.id, label: c.name }))}
-          placeholder="All Categories"
-          emptyLabel="All Categories"
-          searchPlaceholder="Search category filter..."
+          placeholder={t("header.allCategories")}
+          emptyLabel={t("header.allCategories")}
+          searchPlaceholder={locale === "bn" ? "ক্যাটাগরি খুঁজুন..." : "Search category filter..."}
           className="w-full sm:w-56"
         />
       </div>
@@ -453,23 +459,23 @@ export default function AdminProductsPage() {
       <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
         {loading ? (
           <div className="p-10 text-center text-sm text-slate-500">
-            Loading products...
+            {t("common.loading")}
           </div>
         ) : products.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">
-            No products found.
+            {t("admin.noSearchMatches")}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-xs">
               <thead className="border-b bg-slate-50 font-bold text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Product</th>
-                  <th className="px-4 py-3">Category / Brand</th>
-                  <th className="px-4 py-3">Price</th>
-                  <th className="px-4 py-3">Stock</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{locale === "bn" ? "পণ্য" : "Product"}</th>
+                  <th className="px-4 py-3">{locale === "bn" ? "ক্যাটাগরি / ব্র্যান্ড" : "Category / Brand"}</th>
+                  <th className="px-4 py-3">{locale === "bn" ? "মূল্য" : "Price"}</th>
+                  <th className="px-4 py-3">{locale === "bn" ? "স্টক" : "Stock"}</th>
+                  <th className="px-4 py-3">{t("common.status")}</th>
+                  <th className="px-4 py-3 text-right">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

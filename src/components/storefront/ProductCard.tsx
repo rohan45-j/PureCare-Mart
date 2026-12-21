@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Heart, Scale, ShoppingCart, Star } from "lucide-react";
 import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { calcDiscountPercent, formatBdt } from "@/lib/utils/format";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import type { ProductCardData } from "./QuickViewModal";
 import { SafeImage } from "./SafeImage";
 import { useStorefront } from "./StorefrontProviders";
@@ -15,6 +16,7 @@ export { type ProductCardData } from "./QuickViewModal";
 export function ProductCard({ product }: { product: ProductCardData }) {
   const router = useRouter();
   const { addToCart, toggleWishlist, wishlistIds } = useStorefront();
+  const { locale, t } = useLocale();
   const [adding, setAdding] = useState(false);
 
   const defaultVariant = product.variants[0];
@@ -63,7 +65,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       <div className="relative">
         {discountPct > 0 && (
           <span className="absolute left-0 top-0 z-10 rounded-br-[18px] rounded-tl-[14px] bg-[var(--shop-offer-badge,#128C7E)] px-3 py-1 text-[11px] font-bold text-white">
-            -{discountPct}% OFF
+            -{discountPct}% {locale === "bn" ? "ছাড়" : "OFF"}
           </span>
         )}
 
@@ -86,12 +88,12 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           />
         </button>
 
-        <Link href={`/product/${product.slug}`} className="block">
-          <div className="relative aspect-square w-full overflow-hidden bg-[var(--shop-card-bg,#FFFFFF)] px-4 pb-2 pt-8">
+        <Link href={`/product/${product.slug}`} className="block overflow-hidden rounded-t-[14px]">
+          <div className="relative aspect-square w-full overflow-hidden bg-[var(--shop-card-bg,#FFFFFF)] p-3 pt-7 transition-colors duration-300 group-hover:bg-slate-50/60">
             <SafeImage
               src={product.images[0]?.url}
               alt={product.images[0]?.altText || product.title}
-              className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
+              className="h-full w-full object-contain will-change-transform transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.18]"
             />
           </div>
         </Link>
@@ -155,7 +157,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                 className="flex h-[32px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-[4px] bg-[var(--shop-primary,#F05C4F)] px-2.5 text-xs font-semibold text-white transition-all duration-200 hover:bg-[var(--shop-primary-hover,#df4d40)] hover:shadow-sm active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <ShoppingCart className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Cart</span>
+                <span className="hidden sm:inline">{t("catalog.addToCart")}</span>
               </button>
             )}
           </div>
@@ -170,7 +172,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                 : "cursor-not-allowed bg-[#F1F3F5] text-slate-600"
             }`}
           >
-            {inStock ? "Order Now" : "Out of Stock"}
+            {inStock ? t("catalog.orderNow") : t("catalog.outOfStock")}
           </button>
         </div>
       </div>

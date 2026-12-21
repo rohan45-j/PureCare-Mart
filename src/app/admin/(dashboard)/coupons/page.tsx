@@ -10,6 +10,7 @@ import {
   useClientPagination,
 } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface CouponDto {
   id: string;
@@ -27,6 +28,7 @@ interface CouponDto {
 
 export default function AdminCouponsPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.COUPONS_READ);
   const canWrite = hasPermission(PERMISSIONS.COUPONS_WRITE);
   const canDelete = hasPermission(PERMISSIONS.COUPONS_DELETE);
@@ -128,9 +130,11 @@ export default function AdminCouponsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Coupons</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t("admin.nav.coupons")}</h1>
         <p className="text-xs text-slate-500">
-          Create fixed or percentage promo codes with minimum spend, caps, and expiry dates
+          {locale === "bn"
+            ? "নির্দিষ্ট বা শতাংশ ছাড়ের প্রোমো কোড ও মেয়াদ পরিচালনা করুন"
+            : "Create fixed or percentage promo codes with minimum spend, caps, and expiry dates"}
         </p>
       </div>
 
@@ -141,7 +145,9 @@ export default function AdminCouponsPage() {
             className="h-fit space-y-3 rounded-xl border border-slate-200 bg-white p-5 text-xs"
           >
             <h2 className="text-sm font-bold text-slate-900">
-              {editingId ? "Edit Coupon" : "Create Coupon"}
+              {editingId
+                ? locale === "bn" ? "কুপন এডিট" : "Edit Coupon"
+                : locale === "bn" ? "নতুন কুপন" : "Create Coupon"}
             </h2>
             <input
               required

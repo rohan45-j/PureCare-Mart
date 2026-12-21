@@ -9,6 +9,7 @@ import {
   useClientPagination,
 } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface PageDto {
   id: string;
@@ -22,6 +23,7 @@ interface PageDto {
 
 export default function AdminPagesCmsPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.CMS_READ);
   const canWrite = hasPermission(PERMISSIONS.CMS_WRITE);
 
@@ -107,10 +109,12 @@ export default function AdminPagesCmsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">
-          Content Management (Pages)
+          {t("admin.nav.pages")}
         </h1>
         <p className="text-xs text-slate-500">
-          Manage About, FAQ, Privacy Policy, Terms &amp; Conditions, Return Policy, and Shipping Policy pages
+          {locale === "bn"
+            ? "About, FAQ, Privacy Policy, Terms & Conditions এবং রিটার্ন পলিসি পেজ পরিচালনা করুন"
+            : "Manage About, FAQ, Privacy Policy, Terms & Conditions, Return Policy, and Shipping Policy pages"}
         </p>
       </div>
 

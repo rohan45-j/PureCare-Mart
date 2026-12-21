@@ -15,6 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { formatBdt } from "@/lib/utils/format";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { CartDrawer } from "./CartDrawer";
 import { LocationPickerModal } from "./LocationPickerModal";
 import { SafeImage } from "./SafeImage";
@@ -92,6 +94,7 @@ export function StorefrontHeader({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { locale, t, tLabel } = useLocale();
   const {
     summary,
     customer,
@@ -103,11 +106,11 @@ export function StorefrontHeader({
 
   const locationDisplay = deliveryLocation
     ? deliveryLocation.label
-      ? `${deliveryLocation.label} • ${deliveryLocation.area || deliveryLocation.city}`
+      ? `${tLabel(deliveryLocation.label)} • ${deliveryLocation.area || tLabel(deliveryLocation.city)}`
       : deliveryLocation.area
-        ? `${deliveryLocation.area}, ${deliveryLocation.city}`
-        : deliveryLocation.city
-    : "Select Location";
+        ? `${deliveryLocation.area}, ${tLabel(deliveryLocation.city)}`
+        : tLabel(deliveryLocation.city)
+    : t("header.selectLocation");
 
   const [query, setQuery] = useState("");
   const [typedHint, setTypedHint] = useState("");
@@ -299,7 +302,7 @@ export function StorefrontHeader({
               </span>
               <div className="max-w-[140px]">
                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  Deliver to
+                  {t("header.deliverTo")}
                 </span>
                 <span className="flex items-center gap-1 truncate text-xs font-bold text-slate-800">
                   <span className="truncate">{locationDisplay}</span>
@@ -400,13 +403,15 @@ export function StorefrontHeader({
               <div className="flex-1" />
             )}
 
-            {/* Right Actions: Wishlist, Cart, Account */}
-            <div className="flex shrink-0 items-center gap-2.5 lg:gap-4">
+            {/* Right Actions: Language, Wishlist, Cart, Account */}
+            <div className="flex shrink-0 items-center gap-2 lg:gap-3.5">
+              <LanguageSwitcher />
+
               {settings.showWishlistButton && (
                 <Link
                   href="/my-wishlist"
                   className="relative flex h-10 w-10 items-center justify-center rounded-xl text-[#222222] transition-all duration-200 hover:bg-slate-100 hover:text-[#F05C4F] active:scale-95"
-                  aria-label="Wishlist"
+                  aria-label={t("header.wishlist")}
                 >
                   <Heart className="h-5 w-5" />
                   {wishlistIds.size > 0 && (
@@ -438,18 +443,21 @@ export function StorefrontHeader({
                     className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/70 px-3.5 py-1.5 text-xs font-bold text-[#222222] transition-all duration-200 hover:border-[#128C7E] hover:bg-white hover:text-[#128C7E]"
                   >
                     <User className="h-4 w-4 text-[#128C7E]" />
-                    <span className="max-w-[120px] truncate">{customer.name}</span>
+                    <span className="max-w-[120px] truncate">
+                      {customer.name?.trim() &&
+                      !/^Customer \d{4}$/.test(customer.name.trim())
+                        ? customer.name
+                        : customer.phone || t("header.account")}
+                    </span>
                   </Link>
                 ) : (
-                  <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/70 px-3.5 py-1.5 text-xs font-bold text-[#222222] transition-colors hover:border-slate-300 hover:bg-white">
-                    <Link href="/login" className="transition-colors hover:text-[#F05C4F]">
-                      Login
-                    </Link>
-                    <span className="text-slate-400">/</span>
-                    <Link href="/signup" className="transition-colors hover:text-[#F05C4F]">
-                      SignUp
-                    </Link>
-                  </div>
+                  <Link
+                    href="/login"
+                    className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/70 px-3.5 py-1.5 text-xs font-bold text-[#222222] transition-colors hover:border-[#F05C4F] hover:bg-white hover:text-[#F05C4F]"
+                  >
+                    <User className="h-3.5 w-3.5 text-[#128C7E]" />
+                    <span>{t("header.login")}</span>
+                  </Link>
                 ))}
             </div>
           </div>
@@ -472,7 +480,7 @@ export function StorefrontHeader({
                   className="flex items-center gap-2 rounded-lg bg-slate-100/80 px-3 py-1.5 text-[16px] font-bold tracking-tight text-[#222222] transition-all duration-200 hover:bg-[#F05C4F]/10 hover:text-[#F05C4F] lg:text-[17px]"
                 >
                   <Menu className="h-[18px] w-[18px] text-[#F05C4F]" />
-                  <span>Categories</span>
+                  <span>{t("common.categories")}</span>
                   <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${catDropdownOpen ? "rotate-180" : ""}`} />
                 </button>
 
@@ -515,11 +523,11 @@ export function StorefrontHeader({
                     key={item.id}
                     href={item.href}
                     target={item.openInNewTab ? "_blank" : undefined}
-                    className={`py-0.5 text-[16px] font-bold capitalize tracking-tight transition-colors hover:text-[#F05C4F] lg:text-[17px] ${
-                      active ? "text-[#F05C4F]" : "text-[#222222]"
-                    }`}
+                    className={`py-0.5 text-[16px] font-bold tracking-tight transition-colors hover:text-[#F05C4F] lg:text-[17px] ${
+                      locale === "en" ? "capitalize" : ""
+                    } ${active ? "text-[#F05C4F]" : "text-[#222222]"}`}
                   >
-                    {item.label}
+                    {tLabel(item.label)}
                   </Link>
                 );
               })}
@@ -653,21 +661,24 @@ export function StorefrontHeader({
             )}
           </div>
 
-          {/* Row 3: Mobile Compact Location Bar */}
-          <button
-            type="button"
-            onClick={() => setLocationModalOpen(true)}
-            className="flex w-full items-center justify-between border-t border-slate-100 bg-slate-50/80 px-3 py-1.5 text-left text-xs"
-          >
-            <span className="flex min-w-0 items-center gap-1.5 text-slate-700">
+          {/* Row 3: Mobile Compact Location + Language Bar */}
+          <div className="flex w-full items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-3 py-1.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setLocationModalOpen(true)}
+              className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-slate-700"
+            >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-[#128C7E]" />
-              <span className="text-slate-500">Deliver to:</span>
+              <span className="shrink-0 text-slate-500">{t("header.deliverTo")}:</span>
               <span className="truncate font-bold text-slate-900">
                 {locationDisplay}
               </span>
-            </span>
-            <span className="shrink-0 font-bold text-[#128C7E]">Change</span>
-          </button>
+              <span className="shrink-0 font-bold text-[#128C7E]">
+                ({t("header.change")})
+              </span>
+            </button>
+            <LanguageSwitcher compact />
+          </div>
         </div>
       </header>
 
@@ -682,10 +693,10 @@ export function StorefrontHeader({
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
               <div>
                 <span className="text-base font-extrabold text-slate-900">
-                  Categories
+                  {t("common.categories")}
                 </span>
                 <p className="text-[11px] text-slate-500">
-                  Browse by category
+                  {t("header.browseByCategory")}
                 </p>
               </div>
               <button

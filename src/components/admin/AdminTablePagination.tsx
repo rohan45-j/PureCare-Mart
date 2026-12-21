@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 export const ADMIN_PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 
@@ -43,6 +44,7 @@ export function AdminTablePagination({
   pageSizeOptions = ADMIN_PAGE_SIZE_OPTIONS,
   itemLabel = "rows",
 }: AdminTablePaginationProps) {
+  const { locale, t } = useLocale();
   const safeTotalPages = Math.max(1, totalPages);
   const safePage = Math.min(Math.max(1, page), safeTotalPages);
   const startRow = total === 0 ? 0 : (safePage - 1) * limit + 1;
@@ -53,9 +55,9 @@ export function AdminTablePagination({
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 font-medium">
-          <span>Show</span>
+          <span>{locale === "bn" ? "দেখান" : "Show"}</span>
           <select
-            aria-label="Rows per page"
+            aria-label={t("admin.rowsPerPage")}
             value={limit}
             onChange={(e) => {
               onLimitChange(Number(e.target.value));
@@ -69,13 +71,13 @@ export function AdminTablePagination({
               </option>
             ))}
           </select>
-          <span>{itemLabel}</span>
+          <span>{locale === "bn" ? "সারি" : itemLabel}</span>
         </label>
 
         <span className="text-slate-500">
           {total === 0
-            ? "Showing 0 results"
-            : `Showing ${startRow}–${endRow} of ${total}`}
+            ? locale === "bn" ? "কোনো ফলাফল নেই" : "Showing 0 results"
+            : t("admin.showingRange", { start: startRow, end: endRow, total })}
         </span>
       </div>
 
@@ -88,7 +90,7 @@ export function AdminTablePagination({
           className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Prev</span>
+          <span className="hidden sm:inline">{t("admin.prev")}</span>
         </button>
 
         {visiblePages.map((p, idx) =>
@@ -120,7 +122,7 @@ export function AdminTablePagination({
           aria-label="Next page"
           className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <span className="hidden sm:inline">Next</span>
+          <span className="hidden sm:inline">{t("admin.next")}</span>
           <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </div>

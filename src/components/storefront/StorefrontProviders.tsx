@@ -80,6 +80,7 @@ interface StorefrontContextValue {
   items: CartItemDto[];
   summary: CartSummaryDto;
   cartLoading: boolean;
+  authLoaded: boolean;
   customer: CustomerSessionDto | null;
   wishlistIds: Set<string>;
   storePrimaryColor: string;
@@ -131,6 +132,7 @@ export function StorefrontProviders({
   const [items, setItems] = useState<CartItemDto[]>([]);
   const [summary, setSummary] = useState<CartSummaryDto>(emptySummary);
   const [cartLoading, setCartLoading] = useState(true);
+  const [authLoaded, setAuthLoaded] = useState(false);
   const [customer, setCustomer] = useState<CustomerSessionDto | null>(null);
   const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
   const [storePrimaryColor, setStorePrimaryColor] = useState("#F05C4F");
@@ -170,10 +172,10 @@ export function StorefrontProviders({
     []
   );
 
-  const saveGuestAddresses = useCallback((list: SavedAddressDto[]) => {
-    setSavedAddresses(list);
+  const saveGuestAddresses = useCallback((_list: SavedAddressDto[]) => {
+    setSavedAddresses([]);
     try {
-      localStorage.setItem(GUEST_ADDR_STORAGE_KEY, JSON.stringify(list));
+      localStorage.removeItem(GUEST_ADDR_STORAGE_KEY);
     } catch {
       // ignore storage errors
     }
@@ -184,8 +186,10 @@ export function StorefrontProviders({
       const rawLoc = localStorage.getItem(LOCATION_STORAGE_KEY);
       if (rawLoc) {
         const parsed = JSON.parse(rawLoc) as SavedDeliveryLocation;
-        if (parsed?.city) {
+        if (parsed?.city && !parsed.addressId && !parsed.label) {
           setDeliveryLocationState(parsed);
+        } else if (parsed?.addressId || parsed?.label) {
+          localStorage.removeItem(LOCATION_STORAGE_KEY);
         }
       }
     } catch {
@@ -258,28 +262,6 @@ export function StorefrontProviders({
           const list: SavedAddressDto[] = json.data;
           setSavedAddresses(list);
           setAddressesLoaded(true);
-          if (list.length > 0) {
-            setDeliveryLocationState((prev) => {
-              if (prev?.city) return prev;
-              const def = list[0];
-              const nextLoc: SavedDeliveryLocation = {
-                region: inferZoneCodeFromCity(def.city),
-                city: def.city,
-                area: def.area,
-                addressId: def.id,
-                label: def.label,
-              };
-              try {
-                localStorage.setItem(
-                  LOCATION_STORAGE_KEY,
-                  JSON.stringify(nextLoc)
-                );
-              } catch {
-                // ignore
-              }
-              return nextLoc;
-            });
-          }
           return list;
         }
       }
@@ -287,21 +269,13 @@ export function StorefrontProviders({
       // ignore
     }
 
-    // Fallback for guest users: load locally saved addresses
+    // Guest users have no saved addresses; clear any legacy cached guest addresses
     try {
-      const raw = localStorage.getItem(GUEST_ADDR_STORAGE_KEY);
-      if (raw) {
-        const guestList = JSON.parse(raw) as SavedAddressDto[];
-        if (Array.isArray(guestList)) {
-          setSavedAddresses(guestList);
-          setAddressesLoaded(true);
-          return guestList;
-        }
-      }
+      localStorage.removeItem(GUEST_ADDR_STORAGE_KEY);
     } catch {
       // ignore
     }
-
+    setSavedAddresses([]);
     setAddressesLoaded(true);
     return [];
   }, []);
@@ -328,6 +302,17 @@ export function StorefrontProviders({
           }
         }
       } else {
+        setDeliveryLocationState((prev) => {
+          if (prev?.addressId || prev?.label) {
+            try {
+              localStorage.removeItem(LOCATION_STORAGE_KEY);
+            } catch {
+              // ignore
+            }
+            return null;
+          }
+          return prev;
+        });
         try {
           const localW = localStorage.getItem("purecare_wishlist");
           if (localW) setWishlistIds(new Set(JSON.parse(localW)));
@@ -338,6 +323,8 @@ export function StorefrontProviders({
       }
     } catch {
       // ignore network error
+    } finally {
+      setAuthLoaded(true);
     }
   }, [refreshAddresses]);
 
@@ -466,6 +453,7 @@ export function StorefrontProviders({
         items,
         summary,
         cartLoading,
+        authLoaded,
         customer,
         wishlistIds,
         storePrimaryColor,

@@ -10,6 +10,7 @@ import {
   useClientPagination,
 } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface BannerDto {
   id: string;
@@ -27,6 +28,7 @@ interface BannerDto {
 
 export default function AdminBannersPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.CMS_READ);
   const canWrite = hasPermission(PERMISSIONS.CMS_WRITE);
 
@@ -120,9 +122,11 @@ export default function AdminBannersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Banner Management</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t("admin.nav.banners")}</h1>
         <p className="text-xs text-slate-500">
-          Manage Hero Slider and Promotional Banners with desktop &amp; mobile URLs
+          {locale === "bn"
+            ? "হিরো স্লাইডার ও প্রোমোশনাল ব্যানার (ডেস্কটপ ও মোবাইল) পরিচালনা করুন"
+            : "Manage Hero Slider and Promotional Banners with desktop & mobile URLs"}
         </p>
       </div>
 

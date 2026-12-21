@@ -9,10 +9,12 @@ import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminImageUpload } from "@/components/admin/AdminImageUpload";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 export default function AdminSettingsPage() {
   const router = useRouter();
   const { hasPermission, notify } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.SETTINGS_READ);
   const canWrite = hasPermission(PERMISSIONS.SETTINGS_WRITE);
 
@@ -278,10 +280,12 @@ export default function AdminSettingsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Global Website, Header &amp; Footer Settings
+            {t("admin.nav.settings")}
           </h1>
           <p className="text-xs text-slate-500">
-            Control branding, uploaded logos/favicons, header visibility, footer builder, typography, colors, and SEO defaults
+            {locale === "bn"
+              ? "ব্র্যান্ডিং, লোগো, হেডার/ফুটার, রঙ, ইমেইল (SMTP) ও এসইও কনফিগারেশন পরিচালনা করুন"
+              : "Control branding, uploaded logos/favicons, header visibility, footer builder, typography, colors, and SEO defaults"}
           </p>
         </div>
         <Link
@@ -289,7 +293,7 @@ export default function AdminSettingsPage() {
           className="inline-flex items-center gap-2 rounded-xl border border-[#128C7E]/30 bg-[#E6F4F1] px-4 py-2 text-xs font-bold text-[#128C7E] transition-colors hover:bg-[#128C7E] hover:text-white"
         >
           <Scale className="h-4 w-4" />
-          <span>Weight-Based Delivery Charge Config</span>
+          <span>{locale === "bn" ? "ওজন-ভিত্তিক ডেলিভারি চার্জ" : "Weight-Based Delivery Charge Config"}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>

@@ -10,6 +10,7 @@ import {
   useClientPagination,
 } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface BrandDto {
   id: string;
@@ -24,6 +25,7 @@ interface BrandDto {
 
 export default function AdminBrandsPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.BRANDS_READ);
   const canWrite = hasPermission(PERMISSIONS.BRANDS_WRITE);
   const canDelete = hasPermission(PERMISSIONS.BRANDS_DELETE);
@@ -115,9 +117,11 @@ export default function AdminBrandsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Brands</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t("admin.nav.brands")}</h1>
         <p className="text-xs text-slate-500">
-          Manage product manufacturers, brand logos, and homepage brand strip
+          {locale === "bn"
+            ? "ব্র্যান্ডের নাম, লোগো ও হোমপেজ প্রদর্শন পরিচালনা করুন"
+            : "Manage product manufacturers, brand logos, and homepage brand strip"}
         </p>
       </div>
 
@@ -128,7 +132,9 @@ export default function AdminBrandsPage() {
             className="h-fit space-y-3.5 rounded-xl border border-slate-200 bg-white p-5 text-xs"
           >
             <h2 className="text-sm font-bold text-slate-900">
-              {editingId ? "Edit Brand" : "Add Brand"}
+              {editingId
+                ? locale === "bn" ? "ব্র্যান্ড এডিট" : "Edit Brand"
+                : locale === "bn" ? "নতুন ব্র্যান্ড" : "Add Brand"}
             </h2>
             <input
               required

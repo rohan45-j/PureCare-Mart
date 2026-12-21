@@ -14,11 +14,15 @@ import { PERMISSIONS } from "@/lib/constants/permissions";
 import { formatBdt } from "@/lib/utils/format";
 import { getAdminDashboardAnalytics } from "@/services/cms.service";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
-  const admin = await getAdminAuthContext();
+  const [{ locale, t, tLabel }, admin] = await Promise.all([
+    getServerI18n(),
+    getAdminAuthContext(),
+  ]);
   if (!admin) return null;
 
   const allowed =
@@ -41,43 +45,43 @@ export default async function AdminOverviewPage() {
 
   const kpiCards = [
     {
-      label: "Total Revenue",
+      label: locale === "bn" ? "মোট আয়" : "Total Revenue",
       value: formatBdt(data.kpis.grossRevenue),
       icon: DollarSign,
       tone: "bg-emerald-50 text-[#128C7E]",
     },
     {
-      label: "Total Orders",
+      label: locale === "bn" ? "মোট অর্ডার" : "Total Orders",
       value: String(data.kpis.totalOrders),
       icon: ShoppingBag,
       tone: "bg-rose-50 text-[#F05C4F]",
     },
     {
-      label: "Total Customers",
+      label: locale === "bn" ? "মোট ক্রেতা" : "Total Customers",
       value: String(data.kpis.activeCustomers),
       icon: Users,
       tone: "bg-blue-50 text-blue-600",
     },
     {
-      label: "Total Products",
+      label: locale === "bn" ? "মোট পণ্য" : "Total Products",
       value: String(data.kpis.totalProducts),
       icon: Package,
       tone: "bg-indigo-50 text-indigo-600",
     },
     {
-      label: "Pending Orders",
+      label: locale === "bn" ? "অপেক্ষমান অর্ডার" : "Pending Orders",
       value: String(data.kpis.pendingOrders),
       icon: Clock,
       tone: "bg-amber-50 text-amber-600",
     },
     {
-      label: "Completed Orders",
+      label: locale === "bn" ? "সম্পন্ন অর্ডার" : "Completed Orders",
       value: String(data.kpis.completedOrders),
       icon: CheckCircle2,
       tone: "bg-emerald-50 text-emerald-600",
     },
     {
-      label: "Low Stock Alerts",
+      label: locale === "bn" ? "কম স্টক সতর্কতা" : "Low Stock Alerts",
       value: String(data.kpis.lowStockCount),
       icon: AlertTriangle,
       tone: "bg-red-50 text-red-600",
@@ -89,10 +93,12 @@ export default async function AdminOverviewPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Dashboard Overview
+            {locale === "bn" ? "ড্যাশবোর্ড সারাংশ" : "Dashboard Overview"}
           </h1>
           <p className="text-xs text-slate-500">
-            Real-time metrics calculated from PostgreSQL commerce records
+            {locale === "bn"
+              ? "ডাটাবেজের রিয়েল-টাইম অর্ডার ও বিক্রয় পরিসংখ্যান"
+              : "Real-time metrics calculated from PostgreSQL commerce records"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -100,13 +106,13 @@ export default async function AdminOverviewPage() {
             href="/admin/orders"
             className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F05C4F] hover:text-[#F05C4F] hover:shadow-xs active:scale-95"
           >
-            Manage Orders
+            {locale === "bn" ? "অর্ডার পরিচালনা" : "Manage Orders"}
           </Link>
           <Link
             href="/admin/products"
             className="rounded-xl bg-[#F05C4F] px-4 py-2 text-xs font-bold text-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#df4d40] hover:shadow-sm active:scale-95"
           >
-            + Add Product
+            {locale === "bn" ? "+ পণ্য যোগ করুন" : "+ Add Product"}
           </Link>
         </div>
       </div>
@@ -144,10 +150,10 @@ export default async function AdminOverviewPage() {
         <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900">
-              Revenue Trend (Last 30 Days)
+              {locale === "bn" ? "আয়ের ধারা (গত ৩০ দিন)" : "Revenue Trend (Last 30 Days)"}
             </h2>
             <span className="text-xs font-semibold text-[#128C7E]">
-              Avg Order: {formatBdt(data.kpis.averageOrderValue)}
+              {locale === "bn" ? "গড় অর্ডার:" : "Avg Order:"} {formatBdt(data.kpis.averageOrderValue)}
             </span>
           </div>
           {data.revenueTrend.length === 0 ? (
@@ -183,7 +189,7 @@ export default async function AdminOverviewPage() {
         <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900">
-              Daily Sales Volume (Orders)
+              {locale === "bn" ? "দৈনিক অর্ডার সংখ্যা" : "Daily Sales Volume (Orders)"}
             </h2>
             <div className="flex flex-wrap gap-1.5">
               {data.statusBreakdown.map((s) => (
@@ -191,7 +197,7 @@ export default async function AdminOverviewPage() {
                   key={s.status}
                   className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600"
                 >
-                  {s.status}: {s.count}
+                  {tLabel(s.status)}: {s.count}
                 </span>
               ))}
             </div>
@@ -231,22 +237,24 @@ export default async function AdminOverviewPage() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.4fr_1fr]">
         <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Recent Orders</h2>
+            <h2 className="text-sm font-bold text-slate-900">
+              {locale === "bn" ? "সাম্প্রতিক অর্ডার" : "Recent Orders"}
+            </h2>
             <Link
               href="/admin/orders"
               className="text-xs font-semibold text-[#F05C4F] hover:underline"
             >
-              View All
+              {t("common.viewAll")}
             </Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[440px] text-left text-xs">
               <thead className="border-b border-slate-100 text-slate-500">
                 <tr>
-                  <th className="py-2 pr-3">Order #</th>
-                  <th className="py-2 pr-3">Customer</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 text-right">Amount</th>
+                  <th className="py-2 pr-3">{locale === "bn" ? "অর্ডার #" : "Order #"}</th>
+                  <th className="py-2 pr-3">{locale === "bn" ? "ক্রেতা" : "Customer"}</th>
+                  <th className="py-2 pr-3">{t("common.status")}</th>
+                  <th className="py-2 text-right">{locale === "bn" ? "পরিমাণ" : "Amount"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -285,7 +293,7 @@ export default async function AdminOverviewPage() {
 
         <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="mb-3 text-sm font-bold text-slate-900">
-            Top Selling Products
+            {locale === "bn" ? "সর্বাধিক বিক্রিত পণ্য" : "Top Selling Products"}
           </h2>
           {data.topSellingProducts.length === 0 ? (
             <p className="py-6 text-center text-xs text-slate-400">
@@ -321,13 +329,13 @@ export default async function AdminOverviewPage() {
         <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">
-              Low Stock Watchlist
+              {locale === "bn" ? "কম স্টক তালিকা" : "Low Stock Watchlist"}
             </h2>
             <Link
               href="/admin/inventory?filter=low"
               className="text-xs font-semibold text-[#128C7E] hover:underline"
             >
-              Adjust Stock
+              {locale === "bn" ? "স্টক আপডেট" : "Adjust Stock"}
             </Link>
           </div>
           {data.lowStockItems.length === 0 ? (
@@ -366,7 +374,7 @@ export default async function AdminOverviewPage() {
 
         <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="mb-3 text-sm font-bold text-slate-900">
-            Recent Admin Activities
+            {locale === "bn" ? "সাম্প্রতিক অ্যাডমিন কার্যক্রম" : "Recent Admin Activities"}
           </h2>
           {data.recentActivities.length === 0 ? (
             <p className="py-6 text-center text-xs text-slate-400">

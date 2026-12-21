@@ -8,6 +8,7 @@ import {
 } from "@/services/catalog.service";
 import { CatalogExplorer } from "@/components/storefront/CatalogExplorer";
 import type { ProductCardData } from "@/components/storefront/QuickViewModal";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -85,6 +86,7 @@ export default async function BrandDetailPage({
     })),
   }));
 
+  const { t } = await getServerI18n();
   return (
     <CatalogExplorer
       basePath={`/brands/${slug}`}
@@ -94,8 +96,8 @@ export default async function BrandDetailPage({
         `Official ${brand.name} collection with genuine quality guarantee.`
       }
       breadcrumbs={[
-        { label: "Home", href: "/" },
-        { label: "Brands", href: "/brands" },
+        { label: t("common.home"), href: "/" },
+        { label: t("common.brands"), href: "/brands" },
         { label: brand.name },
       ]}
       products={products}

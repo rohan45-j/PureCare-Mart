@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { SafeImage } from "@/components/storefront/SafeImage";
 import { prisma } from "@/lib/db/prisma";
+import { getServerI18n } from "@/lib/i18n/server";
 import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { formatBdt } from "@/lib/utils/format";
 
@@ -14,6 +15,7 @@ export default async function OrderSuccessPage({
   params: Promise<{ orderNumber: string }>;
 }) {
   const { orderNumber } = await params;
+  const { locale, t, tLabel } = await getServerI18n();
 
   const order = await prisma.order.findUnique({
     where: { orderNumber },
@@ -38,15 +40,17 @@ export default async function OrderSuccessPage({
   if (!order) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-[#222222]">Order Confirmed</h1>
+        <h1 className="text-2xl font-bold text-[#222222]">
+          {t("account.orderConfirmed")}
+        </h1>
         <p className="mt-2 text-sm text-slate-600">
-          Order reference: <span className="font-bold">{orderNumber}</span>
+          {t("account.orderNumber")}: <span className="font-bold">{orderNumber}</span>
         </p>
         <Link
           href="/products"
           className="mt-6 inline-block rounded bg-[#F05C4F] px-6 py-2.5 text-sm font-bold text-white"
         >
-          Continue Shopping
+          {t("account.continueShopping")}
         </Link>
       </div>
     );
@@ -57,39 +61,43 @@ export default async function OrderSuccessPage({
       <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm md:p-8">
         <CheckCircle2 className="mx-auto h-14 w-14 text-[#128C7E]" />
         <h1 className="mt-3 text-2xl font-extrabold text-[#222222]">
-          Thank You, {order.customerName}!
+          {locale === "bn"
+            ? `ধন্যবাদ, ${order.customerName}!`
+            : `Thank You, ${order.customerName}!`}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Your order <span className="font-bold text-[#F05C4F]">{order.orderNumber}</span> has been placed successfully.
+          {locale === "bn" ? "আপনার অর্ডার " : "Your order "}
+          <span className="font-bold text-[#F05C4F]">{order.orderNumber}</span>
+          {locale === "bn" ? " সফলভাবে গৃহীত হয়েছে।" : " has been placed successfully."}
         </p>
 
         <div className="mt-6 rounded-xl bg-slate-50 p-4 text-left text-sm">
           <div className="flex justify-between py-1">
-            <span className="text-slate-500">Order Status:</span>
-            <span className="font-bold text-[#128C7E]">{order.orderStatus}</span>
+            <span className="text-slate-500">{t("common.status")}:</span>
+            <span className="font-bold text-[#128C7E]">{tLabel(order.orderStatus)}</span>
           </div>
           <div className="flex justify-between py-1">
-            <span className="text-slate-500">Payment Method:</span>
+            <span className="text-slate-500">{t("checkout.paymentMethod")}:</span>
             <span className="font-semibold text-[#222222]">
-              {order.paymentMethod} ({order.paymentStatus})
+              {order.paymentMethod} ({tLabel(order.paymentStatus)})
             </span>
           </div>
           <div className="flex justify-between py-1">
-            <span className="text-slate-500">Delivery Zone:</span>
+            <span className="text-slate-500">{t("checkout.deliveryRegion")}:</span>
             <span className="font-semibold text-[#222222]">
-              {order.shippingZoneName}
+              {tLabel(order.shippingZoneName)}
             </span>
           </div>
           {order.totalWeightGrams > 0 && (
             <div className="flex justify-between py-1">
-              <span className="text-slate-500">Total Parcel Weight:</span>
+              <span className="text-slate-500">{t("cart.parcelWeight")}:</span>
               <span className="font-semibold text-[#222222]">
                 {formatWeight(order.totalWeightGrams)}
               </span>
             </div>
           )}
           <div className="flex justify-between border-t border-slate-200 pt-2 mt-2 text-base font-bold">
-            <span>Total Payable:</span>
+            <span>{t("checkout.totalPayable")}:</span>
             <span className="text-[#F05C4F]">
               {formatBdt(Number(order.totalAmount))}
             </span>

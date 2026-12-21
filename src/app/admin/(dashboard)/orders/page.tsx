@@ -8,6 +8,7 @@ import { formatBdt } from "@/lib/utils/format";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface OrderDto {
   id: string;
@@ -59,6 +60,7 @@ const STATUSES = [
 
 export default function AdminOrdersPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t, tLabel } = useLocale();
   const canRead = hasPermission(PERMISSIONS.ORDERS_READ);
   const canWrite = hasPermission(PERMISSIONS.ORDERS_WRITE);
   const canPaymentWrite = hasPermission(PERMISSIONS.PAYMENTS_WRITE);
@@ -172,9 +174,13 @@ export default function AdminOrdersPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Order Management</h1>
+        <h1 className="text-2xl font-bold text-slate-900">
+          {locale === "bn" ? "অর্ডার পরিচালনা" : "Order Management"}
+        </h1>
         <p className="text-xs text-slate-500">
-          Track fulfillment, print invoices, update tracking numbers, and manage cancellations/refunds
+          {locale === "bn"
+            ? "ডেলিভারি ট্র্যাকিং, ইনভয়েস প্রিন্ট এবং অর্ডার ও রিফান্ড স্ট্যাটাস পরিচালনা করুন"
+            : "Track fulfillment, print invoices, update tracking numbers, and manage cancellations/refunds"}
         </p>
       </div>
 
@@ -189,7 +195,11 @@ export default function AdminOrdersPage() {
               setQ(e.target.value);
               setPage(1);
             }}
-            placeholder="Search order #, phone, or customer name..."
+            placeholder={
+              locale === "bn"
+                ? "অর্ডার নম্বর, মোবাইল বা ক্রেতার নাম খুঁজুন..."
+                : "Search order #, phone, or customer name..."
+            }
             className="w-full text-xs focus:outline-none"
           />
         </div>
@@ -201,10 +211,10 @@ export default function AdminOrdersPage() {
           }}
           className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium"
         >
-          <option value="">All Statuses</option>
+          <option value="">{locale === "bn" ? "সব স্ট্যাটাস" : "All Statuses"}</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {tLabel(s)}
             </option>
           ))}
         </select>
@@ -214,23 +224,23 @@ export default function AdminOrdersPage() {
       <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
         {loading ? (
           <div className="p-8 text-center text-sm text-slate-500">
-            Loading orders...
+            {t("common.loading")}
           </div>
         ) : orders.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">
-            No matching orders found.
+            {t("admin.noSearchMatches")}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-xs">
               <thead className="border-b bg-slate-50 font-bold text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Order #</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Zone / Payment</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Total</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <th className="px-4 py-3">{locale === "bn" ? "অর্ডার #" : "Order #"}</th>
+                  <th className="px-4 py-3">{locale === "bn" ? "ক্রেতা" : "Customer"}</th>
+                  <th className="px-4 py-3">{locale === "bn" ? "এলাকা / পেমেন্ট" : "Zone / Payment"}</th>
+                  <th className="px-4 py-3">{t("common.status")}</th>
+                  <th className="px-4 py-3 text-right">{t("cart.total")}</th>
+                  <th className="px-4 py-3 text-right">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

@@ -3,11 +3,15 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight, Grid } from "lucide-react";
 import { listPublicCategories } from "@/services/catalog.service";
 import { SafeImage } from "@/components/storefront/SafeImage";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function CategoriesDirectoryPage() {
-  const categories = await listPublicCategories();
+  const [{ locale, t }, categories] = await Promise.all([
+    getServerI18n(),
+    listPublicCategories(),
+  ]);
 
   return (
     <div className="mx-auto max-w-[1440px] px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -16,26 +20,28 @@ export default async function CategoriesDirectoryPage() {
         className="mb-5 flex items-center gap-1.5 text-xs text-slate-500 sm:text-sm"
       >
         <Link href="/" className="transition-colors hover:text-[#F05C4F]">
-          Home
+          {t("common.home")}
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
-        <span className="font-semibold text-slate-900">Categories</span>
+        <span className="font-semibold text-slate-900">{t("common.categories")}</span>
       </nav>
 
       <div className="mb-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-gradient-to-r from-[#E6F4F1]/55 via-white to-[#FEF2F2]/55 px-4 py-4 shadow-xs sm:px-6 sm:py-5">
         <div>
           <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl md:text-3xl">
-            All Categories
+            {t("header.allCategories")}
           </h1>
           <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-            Explore baby care, diapers, wipes, formula, and daily family essentials.
+            {locale === "bn"
+              ? "বেবি কেয়ার, ডায়াপার, ওয়াইপস, ফর্মুলা ও দৈনন্দিন পারিবারিক পণ্য দেখুন।"
+              : "Explore baby care, diapers, wipes, formula, and daily family essentials."}
           </p>
         </div>
         <Link
           href="/products"
           className="group inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F05C4F] hover:text-[#F05C4F] hover:shadow-sm active:scale-95 sm:text-sm"
         >
-          <span>Browse All Products</span>
+          <span>{t("catalog.allProducts")}</span>
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </Link>
       </div>
@@ -44,7 +50,7 @@ export default async function CategoriesDirectoryPage() {
         <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-12 text-center">
           <Grid className="mx-auto mb-3 h-10 w-10 text-slate-400" />
           <p className="text-sm font-semibold text-slate-700">
-            No active categories found right now.
+            {t("header.noCategories")}
           </p>
         </div>
       ) : (

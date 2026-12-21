@@ -11,6 +11,7 @@ import {
 } from "@/components/admin/AdminTablePagination";
 import { SearchableSelect } from "@/components/admin/SearchableSelect";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface CategoryDto {
   id: string;
@@ -28,6 +29,7 @@ interface CategoryDto {
 
 export default function AdminCategoriesPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.CATEGORIES_READ);
   const canWrite = hasPermission(PERMISSIONS.CATEGORIES_WRITE);
   const canDelete = hasPermission(PERMISSIONS.CATEGORIES_DELETE);
@@ -145,9 +147,11 @@ export default function AdminCategoriesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Categories</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t("admin.nav.categories")}</h1>
         <p className="text-xs text-slate-500">
-          Manage parent categories, subcategories, icons, ordering, and visibility
+          {locale === "bn"
+            ? "মূল ক্যাটাগরি, সাব-ক্যাটাগরি, আইকন ও ক্রম পরিচালনা করুন"
+            : "Manage parent categories, subcategories, icons, ordering, and visibility"}
         </p>
       </div>
 
@@ -158,7 +162,9 @@ export default function AdminCategoriesPage() {
             className="h-fit space-y-3.5 rounded-xl border border-slate-200 bg-white p-5 text-xs"
           >
             <h2 className="text-sm font-bold text-slate-900">
-              {editingId ? "Edit Category" : "Add Category"}
+              {editingId
+                ? locale === "bn" ? "ক্যাটাগরি এডিট" : "Edit Category"
+                : locale === "bn" ? "নতুন ক্যাটাগরি" : "Add Category"}
             </h2>
             <input
               required

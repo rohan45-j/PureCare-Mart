@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Package } from "lucide-react";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { SafeImage } from "@/components/storefront/SafeImage";
 import { formatWeight } from "@/lib/shipping/weight-and-location";
 import { formatBdt } from "@/lib/utils/format";
@@ -36,6 +37,7 @@ interface OrderSummaryDto {
 
 export default function CustomerOrdersPage() {
   const router = useRouter();
+  const { t } = useLocale();
   const [orders, setOrders] = useState<OrderSummaryDto[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -66,25 +68,25 @@ export default function CustomerOrdersPage() {
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <h1 className="text-2xl font-bold text-[#222222]">Order History</h1>
+          <h1 className="text-2xl font-bold text-[#222222]">{t("account.orderHistory")}</h1>
         </div>
       </div>
 
       {loading ? (
         <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          Loading your orders...
+          {t("common.loading")}
         </div>
       ) : orders.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
           <Package className="mx-auto h-12 w-12 text-slate-300" />
           <p className="mt-3 text-base font-bold text-[#222222]">
-            You have not placed any orders yet.
+            {t("account.noOrders")}
           </p>
           <Link
             href="/products"
             className="mt-4 inline-block rounded bg-[#F05C4F] px-6 py-2.5 text-sm font-bold text-white"
           >
-            Start Shopping
+            {t("cart.browseProducts")}
           </Link>
         </div>
       ) : (

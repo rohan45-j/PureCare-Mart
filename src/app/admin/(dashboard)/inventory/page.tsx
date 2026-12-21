@@ -5,6 +5,7 @@ import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface InventoryDto {
   id: string;
@@ -28,6 +29,7 @@ interface InventoryDto {
 
 export default function AdminInventoryPage() {
   const { hasPermission, notify } = useAdmin();
+  const { locale } = useLocale();
   const canRead = hasPermission(PERMISSIONS.INVENTORY_READ);
   const canWrite = hasPermission(PERMISSIONS.INVENTORY_WRITE);
 
@@ -104,18 +106,20 @@ export default function AdminInventoryPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Inventory Management
+            {locale === "bn" ? "ইনভেন্টরি ব্যবস্থাপনা" : "Inventory Management"}
           </h1>
           <p className="text-xs text-slate-500">
-            Stock levels, low/out-of-stock reports, manual adjustments, and ledger logs
+            {locale === "bn"
+              ? "স্টক পরিমাণ, কম/শেষ স্টক রিপোর্ট, ম্যানুয়াল সমন্বয় ও লগ"
+              : "Stock levels, low/out-of-stock reports, manual adjustments, and ledger logs"}
           </p>
         </div>
 
         <div className="flex gap-2">
           {[
-            { k: "", label: "All Stock" },
-            { k: "low", label: "Low Stock" },
-            { k: "out", label: "Out of Stock" },
+            { k: "", label: locale === "bn" ? "সব স্টক" : "All Stock" },
+            { k: "low", label: locale === "bn" ? "কম স্টক" : "Low Stock" },
+            { k: "out", label: locale === "bn" ? "স্টক শেষ" : "Out of Stock" },
           ].map((f) => (
             <button
               key={f.k}

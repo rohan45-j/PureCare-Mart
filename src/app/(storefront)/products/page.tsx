@@ -6,6 +6,7 @@ import {
 } from "@/services/catalog.service";
 import { CatalogExplorer } from "@/components/storefront/CatalogExplorer";
 import type { ProductCardData } from "@/components/storefront/QuickViewModal";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -100,12 +101,21 @@ export default async function ProductsPage({
     console.error("[PRODUCTS_PAGE_DB_ERROR]", err);
   }
 
+  const { locale, t, tLabel } = await getServerI18n();
   return (
     <CatalogExplorer
       basePath="/products"
-      heading={section ? section.replace(/-/g, " ").toUpperCase() : "All Products"}
-      subheading="Explore genuine baby diapers, wet wipes, infant formula, and family care essentials."
-      breadcrumbs={[{ label: "Home", href: "/" }, { label: "Products" }]}
+      heading={
+        section
+          ? tLabel(section.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()))
+          : t("catalog.allProducts")
+      }
+      subheading={
+        locale === "bn"
+          ? "বেবি ডায়াপার, ওয়েট ওয়াইপস, ফর্মুলা ও পারিবারিক যত্নের নির্ভরযোগ্য পণ্য।"
+          : "Explore genuine baby diapers, wet wipes, infant formula, and family care essentials."
+      }
+      breadcrumbs={[{ label: t("common.home"), href: "/" }, { label: t("common.products") }]}
       products={products}
       total={total}
       page={page}

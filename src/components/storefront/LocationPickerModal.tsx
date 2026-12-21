@@ -20,9 +20,11 @@ import {
   useStorefront,
   type SavedAddressDto,
 } from "@/components/storefront/StorefrontProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { AddressFormModal } from "./AddressFormModal";
 
 export function LocationPickerModal() {
+  const { t, tLabel } = useLocale();
   const {
     locationModalOpen,
     setLocationModalOpen,
@@ -88,10 +90,10 @@ export function LocationPickerModal() {
               </span>
               <div>
                 <h2 className="text-base font-black text-slate-900">
-                  Select Delivery Location
+                  {t("location.title")}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Choose your address or area for accurate delivery charges
+                  {t("location.subtitle")}
                 </p>
               </div>
             </div>
@@ -109,7 +111,7 @@ export function LocationPickerModal() {
           <div className="mb-5">
             <div className="mb-2.5 flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Saved Addresses ({savedAddresses.length})
+                {t("location.savedAddresses")} ({savedAddresses.length})
               </span>
               <button
                 type="button"
@@ -117,13 +119,13 @@ export function LocationPickerModal() {
                 className="inline-flex items-center gap-1 rounded-lg bg-[#128C7E]/10 px-2.5 py-1 text-xs font-bold text-[#128C7E] hover:bg-[#128C7E]/20"
               >
                 <Plus className="h-3.5 w-3.5" />
-                <span>Add Address</span>
+                <span>{t("location.addAddress")}</span>
               </button>
             </div>
 
             {savedAddresses.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-4 text-center text-xs text-slate-500">
-                No saved addresses yet. Add Home, Office, or Hometown for fast checkout.
+                {t("location.noSaved")}
               </div>
             ) : (
               <div className="space-y-2">
@@ -155,7 +157,7 @@ export function LocationPickerModal() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span className="text-xs font-extrabold text-slate-900">
-                              {addr.label}
+                              {tLabel(addr.label)}
                             </span>
                             <span className="text-[11px] font-semibold text-slate-500">
                               • {addr.area ? `${addr.area}, ` : ""}
@@ -188,7 +190,7 @@ export function LocationPickerModal() {
             className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-xs"
           >
             <p className="font-bold text-slate-800">
-              Or pick your delivery area directly
+              {t("location.quickSelect")}
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -203,7 +205,7 @@ export function LocationPickerModal() {
                     : "border-slate-200 bg-white/70 text-slate-600"
                 }`}
               >
-                Inside Dhaka
+                {t("location.insideDhaka")}
               </button>
               <button
                 type="button"
@@ -219,7 +221,7 @@ export function LocationPickerModal() {
                     : "border-slate-200 bg-white/70 text-slate-600"
                 }`}
               >
-                Outside Dhaka
+                {t("location.outsideDhaka")}
               </button>
             </div>
 
@@ -282,7 +284,7 @@ export function LocationPickerModal() {
               type="submit"
               className="w-full rounded-xl bg-[#F05C4F] py-2.5 text-xs font-bold text-white hover:bg-[#df4d40]"
             >
-              Confirm Delivery Location
+              {t("location.confirm")}
             </button>
           </form>
         </div>

@@ -6,6 +6,7 @@ import { formatBdt } from "@/lib/utils/format";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface PaymentTxDto {
   id: string;
@@ -24,6 +25,7 @@ interface PaymentTxDto {
 
 export default function AdminPaymentsPage() {
   const { hasPermission, notify } = useAdmin();
+  const { locale } = useLocale();
   const canRead = hasPermission(PERMISSIONS.PAYMENTS_READ);
   const canWrite = hasPermission(PERMISSIONS.PAYMENTS_WRITE);
   const canSettingsWrite = hasPermission(PERMISSIONS.SETTINGS_WRITE);
@@ -115,7 +117,7 @@ export default function AdminPaymentsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">
-          Payments &amp; Gateways
+          {locale === "bn" ? "পেমেন্ট ও গেটওয়ে" : "Payments & Gateways"}
         </h1>
         <p className="text-xs text-slate-500">
           API credentials stay in server env vars (no card data stored). While

@@ -158,12 +158,13 @@ export async function getPublicProductBySlug(slug: string) {
     throw new NotFoundError("Product not found");
   }
 
-  const relatedLimit = 6;
+  const relatedLimit = 10;
   const relatedSelectInclude = {
+    category: { select: { name: true, slug: true } },
     images: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], take: 1 },
     variants: {
       where: { isActive: true },
-      take: 1,
+      orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
       include: { inventory: true },
     },
   } satisfies Prisma.ProductInclude;

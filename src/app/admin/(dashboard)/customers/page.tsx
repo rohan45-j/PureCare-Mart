@@ -7,6 +7,7 @@ import { formatBdt } from "@/lib/utils/format";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface CustomerRowDto {
   id: string;
@@ -44,6 +45,7 @@ interface CustomerDetailDto {
 
 export default function AdminCustomersPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.CUSTOMERS_READ);
   const canWrite = hasPermission(PERMISSIONS.CUSTOMERS_WRITE);
 
@@ -120,9 +122,11 @@ export default function AdminCustomersPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Customers</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t("admin.nav.customers")}</h1>
         <p className="text-xs text-slate-500">
-          View customer profiles, addresses, order history, and account status
+          {locale === "bn"
+            ? "ক্রেতাদের প্রোফাইল, ঠিকানা, অর্ডার ইতিহাস এবং অ্যাকাউন্ট অবস্থা দেখুন"
+            : "View customer profiles, addresses, order history, and account status"}
         </p>
       </div>
 
@@ -135,7 +139,7 @@ export default function AdminCustomersPage() {
             setQ(e.target.value);
             setPage(1);
           }}
-          placeholder="Search name, phone, or email..."
+          placeholder={locale === "bn" ? "নাম, মোবাইল বা ইমেইল দিয়ে খুঁজুন..." : "Search name, phone, or email..."}
           className="w-full text-xs focus:outline-none"
         />
       </div>
@@ -143,23 +147,23 @@ export default function AdminCustomersPage() {
       <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
         {loading ? (
           <div className="p-8 text-center text-sm text-slate-500">
-            Loading customers...
+            {t("common.loading")}
           </div>
         ) : customers.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">
-            No customers found.
+            {t("admin.noSearchMatches")}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] text-left text-xs">
               <thead className="border-b bg-slate-50 font-bold text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Contact</th>
-                  <th className="px-4 py-3">Orders</th>
-                  <th className="px-4 py-3">Lifetime Spend</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{locale === "bn" ? "ক্রেতা" : "Customer"}</th>
+                  <th className="px-4 py-3">{locale === "bn" ? "যোগাযোগ" : "Contact"}</th>
+                  <th className="px-4 py-3">{t("admin.nav.orders")}</th>
+                  <th className="px-4 py-3">{locale === "bn" ? "মোট খরচ" : "Lifetime Spend"}</th>
+                  <th className="px-4 py-3">{t("common.status")}</th>
+                  <th className="px-4 py-3 text-right">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

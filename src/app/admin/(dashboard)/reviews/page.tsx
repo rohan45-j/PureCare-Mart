@@ -6,6 +6,7 @@ import { PERMISSIONS } from "@/lib/constants/permissions";
 import { AccessDeniedCard } from "@/components/admin/AccessDeniedCard";
 import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface ReviewDto {
   id: string;
@@ -20,6 +21,7 @@ interface ReviewDto {
 
 export default function AdminReviewsPage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, tLabel } = useLocale();
   const canRead = hasPermission(PERMISSIONS.REVIEWS_READ);
   const canWrite = hasPermission(PERMISSIONS.REVIEWS_WRITE);
   const canDelete = hasPermission(PERMISSIONS.REVIEWS_DELETE);
@@ -95,10 +97,12 @@ export default function AdminReviewsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Review Management
+            {locale === "bn" ? "রিভিউ পরিচালনা" : "Review Management"}
           </h1>
           <p className="text-xs text-slate-500">
-            Approve, reject, or delete customer product reviews
+            {locale === "bn"
+              ? "ক্রেতাদের রিভিউ অনুমোদন, বাতিল বা মুছে ফেলুন"
+              : "Approve, reject, or delete customer product reviews"}
           </p>
         </div>
 
@@ -110,10 +114,10 @@ export default function AdminReviewsPage() {
           }}
           className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold"
         >
-          <option value="">All Reviews</option>
-          <option value="PENDING">Pending</option>
-          <option value="APPROVED">Approved</option>
-          <option value="REJECTED">Rejected</option>
+          <option value="">{locale === "bn" ? "সব রিভিউ" : "All Reviews"}</option>
+          <option value="PENDING">{tLabel("PENDING")}</option>
+          <option value="APPROVED">{locale === "bn" ? "অনুমোদিত" : "Approved"}</option>
+          <option value="REJECTED">{locale === "bn" ? "বাতিলকৃত" : "Rejected"}</option>
         </select>
       </div>
 

@@ -6,6 +6,7 @@ import {
   getCustomerAuthContext,
 } from "@/lib/auth/session";
 import { created, handleApiError } from "@/lib/utils/api-response";
+import { UnauthorizedError } from "@/lib/utils/errors";
 import { enforceRateLimit, getClientIp } from "@/lib/utils/rate-limit";
 import { placeOrderSchema } from "@/lib/validators/commerce";
 import { getCartDetails } from "@/services/cart.service";
@@ -17,6 +18,11 @@ export async function POST(request: Request) {
     enforceRateLimit(`checkout:${getClientIp(request)}`, 15, 10 * 60 * 1000);
 
     const customer = await getCustomerAuthContext();
+    if (!customer) {
+      throw new UnauthorizedError(
+        "Please verify your mobile number with OTP before placing an order"
+      );
+    }
     const guestToken = (await cookies()).get(CART_TOKEN_COOKIE)?.value;
     const body = await request.json();
     const parsed = placeOrderSchema.parse(body);

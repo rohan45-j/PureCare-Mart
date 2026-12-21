@@ -25,6 +25,7 @@ html,
 body {
   background-color: #FFFFFF;
   color: #222222;
+  font-family: var(--font-sans), var(--font-bn), system-ui, -apple-system, sans-serif;
   overflow-x: clip;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;

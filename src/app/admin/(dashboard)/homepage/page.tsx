@@ -22,6 +22,7 @@ import {
   useClientPagination,
 } from "@/components/admin/AdminTablePagination";
 import { useAdmin } from "@/components/admin/AdminProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { formatBdt } from "@/lib/utils/format";
 
 interface PickerProductDto {
@@ -95,6 +96,7 @@ const DEFAULT_CFG: HomepageLayoutCfg = {
 
 export default function AdminHomepagePage() {
   const { hasPermission, notify, confirm } = useAdmin();
+  const { locale, t } = useLocale();
   const canRead = hasPermission(PERMISSIONS.CMS_READ);
   const canWrite = hasPermission(PERMISSIONS.CMS_WRITE);
   const canSettingsWrite = hasPermission(PERMISSIONS.SETTINGS_WRITE);
@@ -293,10 +295,12 @@ export default function AdminHomepagePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Homepage Builder
+            {t("admin.nav.homepage")}
           </h1>
           <p className="text-xs text-slate-500">
-            Reorder &amp; toggle homepage blocks, edit promotional highlights, and select products for merchandising sections
+            {locale === "bn"
+              ? "হোমপেজ ব্লকগুলোর ক্রম পরিবর্তন, প্রদর্শনী নিয়ন্ত্রণ ও প্রোডাক্ট সেকশন পরিচালনা করুন"
+              : "Reorder & toggle homepage blocks, edit promotional highlights, and select products for merchandising sections"}
           </p>
         </div>
         <div className="flex gap-2 text-xs font-semibold">

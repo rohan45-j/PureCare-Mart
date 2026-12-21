@@ -6,6 +6,7 @@ import {
 } from "@/services/catalog.service";
 import { CatalogExplorer } from "@/components/storefront/CatalogExplorer";
 import type { ProductCardData } from "@/components/storefront/QuickViewModal";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,10 @@ export default async function SearchResultsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const sp = await searchParams;
+  const [{ locale, t }, sp] = await Promise.all([
+    getServerI18n(),
+    searchParams,
+  ]);
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const page = Math.max(1, Number(sp.page ?? "1") || 1);
   const limit = 16;
@@ -83,11 +87,19 @@ export default async function SearchResultsPage({
   return (
     <CatalogExplorer
       basePath="/search"
-      heading={q ? `Search Results for "${q}"` : "Search Catalog"}
-      subheading={`Found ${prodRes.total} matching product${prodRes.total === 1 ? "" : "s"}.`}
+      heading={
+        q
+          ? `${t("catalog.searchFor")} "${q}"`
+          : t("catalog.searchResults")
+      }
+      subheading={
+        locale === "bn"
+          ? `${prodRes.total}টি মিল পাওয়া পণ্য দেখানো হচ্ছে।`
+          : `Found ${prodRes.total} matching product${prodRes.total === 1 ? "" : "s"}.`
+      }
       breadcrumbs={[
-        { label: "Home", href: "/" },
-        { label: q ? `Search: ${q}` : "Search" },
+        { label: t("common.home"), href: "/" },
+        { label: q ? `${t("common.search")}: ${q}` : t("common.search") },
       ]}
       products={products}
       total={prodRes.total}

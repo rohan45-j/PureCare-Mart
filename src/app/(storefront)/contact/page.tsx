@@ -2,10 +2,12 @@
 
 import React, { useState } from "react";
 import { Mail, MapPin, Phone, Send } from "lucide-react";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { useStorefront } from "@/components/storefront/StorefrontProviders";
 
 export default function ContactPage() {
   const { notify } = useStorefront();
+  const { locale, t } = useLocale();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -44,31 +46,35 @@ export default function ContactPage() {
     <div className="mx-auto max-w-[1100px] px-4 py-10">
       <div className="grid grid-cols-1 gap-8 md:grid-cols-[1fr_1.4fr]">
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
-          <h1 className="text-2xl font-bold text-[#222222]">Contact Us</h1>
+          <h1 className="text-2xl font-bold text-[#222222]">{t("footer.contactUs")}</h1>
           <p className="mt-2 text-sm text-slate-600">
-            Have questions about sizing, bulk diaper orders, or delivery status? Reach out directly.
+            {locale === "bn"
+              ? "সাইজ, বাল্ক অর্ডার বা ডেলিভারি স্ট্যাটাস সম্পর্কে জানতে সরাসরি যোগাযোগ করুন।"
+              : "Have questions about sizing, bulk diaper orders, or delivery status? Reach out directly."}
           </p>
 
           <div className="mt-6 space-y-4 text-sm text-slate-700">
             <div className="flex items-start gap-3">
               <Phone className="mt-0.5 h-5 w-5 text-[#F05C4F]" />
               <div>
-                <p className="font-bold">Phone / WhatsApp</p>
-                <p className="text-slate-600">Available 9:00 AM – 10:00 PM</p>
+                <p className="font-bold">{locale === "bn" ? "ফোন / হোয়াটসঅ্যাপ" : "Phone / WhatsApp"}</p>
+                <p className="text-slate-600">
+                  {locale === "bn" ? "সকাল ৯:০০ – রাত ১০:০০" : "Available 9:00 AM – 10:00 PM"}
+                </p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <Mail className="mt-0.5 h-5 w-5 text-[#128C7E]" />
               <div>
-                <p className="font-bold">Email Support</p>
+                <p className="font-bold">{locale === "bn" ? "ইমেইল সাপোর্ট" : "Email Support"}</p>
                 <p className="text-slate-600">support@purecaremart.example</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-5 w-5 text-[#F05C4F]" />
               <div>
-                <p className="font-bold">Warehouse &amp; Office</p>
-                <p className="text-slate-600">Dhaka, Bangladesh</p>
+                <p className="font-bold">{locale === "bn" ? "ওয়্যারহাউস ও অফিস" : "Warehouse & Office"}</p>
+                <p className="text-slate-600">{locale === "bn" ? "ঢাকা, বাংলাদেশ" : "Dhaka, Bangladesh"}</p>
               </div>
             </div>
           </div>
@@ -78,12 +84,14 @@ export default function ContactPage() {
           onSubmit={handleSubmit}
           className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6"
         >
-          <h2 className="text-lg font-bold text-[#222222]">Send a Message</h2>
+          <h2 className="text-lg font-bold text-[#222222]">
+            {locale === "bn" ? "বার্তা পাঠান" : "Send a Message"}
+          </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
               type="text"
               required
-              placeholder="Your Name *"
+              placeholder={t("checkout.fullName")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="h-10 rounded border border-slate-300 px-3 text-sm focus:border-[#F05C4F] focus:outline-none"
@@ -91,7 +99,7 @@ export default function ContactPage() {
             <input
               type="tel"
               required
-              placeholder="Phone Number *"
+              placeholder={t("checkout.mobileNumber")}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="h-10 rounded border border-slate-300 px-3 text-sm focus:border-[#F05C4F] focus:outline-none"

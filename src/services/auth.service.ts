@@ -1,7 +1,9 @@
+import crypto from "node:crypto";
 import { SessionScope } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
+import { normalizeBdPhone } from "@/lib/sms/otp-provider";
 import {
   BadRequestError,
   ConflictError,
@@ -136,6 +138,132 @@ export async function loginCustomer(params: {
       email: user.customerProfile.email,
     },
     session,
+  };
+}
+
+/**
+ * Unified passwordless phone OTP authentication:
+ * - Logs in an existing customer matching the verified phone number.
+ * - Links an existing guest customer record (created during guest checkout) to a User account.
+ * - Auto-registers a brand-new User + Customer account if the phone number has never been seen before.
+ */
+export async function loginOrRegisterWithPhoneOtp(params: {
+  phone: string;
+  ipAddress?: string;
+  userAgent?: string;
+}) {
+  const cleanPhone = normalizeBdPhone(params.phone);
+  const altIntlPhone = `+88${cleanPhone}`;
+
+  const existingUser = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { phone: cleanPhone },
+        { phone: altIntlPhone },
+        { customerProfile: { phone: cleanPhone } },
+        { customerProfile: { phone: altIntlPhone } },
+      ],
+    },
+    include: { customerProfile: true },
+  });
+
+  if (existingUser && existingUser.customerProfile) {
+    if (!existingUser.isActive || existingUser.customerProfile.status !== "ACTIVE") {
+      throw new UnauthorizedError("Your account has been suspended");
+    }
+
+    await prisma.user.update({
+      where: { id: existingUser.id },
+      data: { lastLoginAt: new Date() },
+    });
+
+    const session = await createSession({
+      userId: existingUser.id,
+      scope: SessionScope.CUSTOMER,
+      ipAddress: params.ipAddress,
+      userAgent: params.userAgent,
+    });
+
+    return {
+      customer: {
+        id: existingUser.customerProfile.id,
+        userId: existingUser.id,
+        name: existingUser.customerProfile.name,
+        phone: existingUser.customerProfile.phone,
+        email: existingUser.customerProfile.email,
+      },
+      session,
+      isNewAccount: false,
+    };
+  }
+
+  // Create new User + link existing guest Customer (if any) or auto-create Customer
+  const randomPasswordHash = await hashPassword(
+    crypto.randomBytes(24).toString("hex")
+  );
+
+  const account = await prisma.$transaction(async (tx) => {
+    const existingGuestCustomer = await tx.customer.findFirst({
+      where: { OR: [{ phone: cleanPhone }, { phone: altIntlPhone }] },
+    });
+
+    if (existingGuestCustomer && existingGuestCustomer.status !== "ACTIVE") {
+      throw new UnauthorizedError("Your account has been suspended");
+    }
+
+    const user =
+      existingUser ??
+      (await tx.user.create({
+        data: {
+          phone: cleanPhone,
+          email: existingGuestCustomer?.email ?? null,
+          passwordHash: randomPasswordHash,
+          isActive: true,
+          lastLoginAt: new Date(),
+        },
+      }));
+
+    if (existingUser) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { lastLoginAt: new Date(), phone: user.phone ?? cleanPhone },
+      });
+    }
+
+    const customer = existingGuestCustomer
+      ? await tx.customer.update({
+          where: { id: existingGuestCustomer.id },
+          data: { userId: user.id },
+        })
+      : await tx.customer.create({
+          data: {
+            userId: user.id,
+            name: "",
+            phone: cleanPhone,
+            email: null,
+          },
+        });
+
+    return { user, customer, isNewAccount: !existingGuestCustomer };
+  });
+
+  const session = await createSession({
+    userId: account.user.id,
+    scope: SessionScope.CUSTOMER,
+    ipAddress: params.ipAddress,
+    userAgent: params.userAgent,
+  });
+
+  return {
+    customer: {
+      id: account.customer.id,
+      userId: account.user.id,
+      name: account.customer.name,
+      phone: account.customer.phone,
+      email: account.customer.email,
+    },
+    session,
+    isNewAccount: account.isNewAccount,
   };
 }
 

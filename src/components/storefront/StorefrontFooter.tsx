@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Mail, MapPin, Phone, Send } from "lucide-react";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import type { NavMenuNode, PublicSettingsDto } from "./StorefrontHeader";
 import { useStorefront } from "./StorefrontProviders";
 
@@ -16,6 +17,7 @@ export function StorefrontFooter({
   usefulLinks: NavMenuNode[];
 }) {
   const { notify } = useStorefront();
+  const { t, tLabel } = useLocale();
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -71,7 +73,7 @@ export function StorefrontFooter({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email address..."
+                placeholder={t("footer.emailPlaceholder")}
                 aria-label="Newsletter email"
                 className="h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3.5 text-sm shadow-2xs transition-all focus:border-[#F05C4F] focus:ring-4 focus:ring-[#F05C4F]/10 focus:outline-none"
               />
@@ -81,7 +83,7 @@ export function StorefrontFooter({
                 className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-[#F05C4F] px-5 text-sm font-bold text-white shadow-xs transition-all duration-200 hover:bg-[#df4d40] hover:shadow-sm active:scale-95 disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>{submitting ? "Saving..." : "Subscribe"}</span>
+                <span>{submitting ? t("common.saving") : t("footer.subscribeBtn")}</span>
               </button>
             </form>
           </div>
@@ -163,7 +165,7 @@ export function StorefrontFooter({
         {/* Column 2: Contact Us */}
         <div>
           <h4 className="mb-3.5 text-lg font-semibold tracking-tight text-[#333333]">
-            Contact Us
+            {t("footer.contactUs")}
           </h4>
           <ul className="space-y-2.5 text-sm text-slate-600">
             <li className="flex items-start gap-2.5">
@@ -194,7 +196,7 @@ export function StorefrontFooter({
         {/* Column 3: Quick Links */}
         <div>
           <h4 className="mb-3.5 text-lg font-semibold tracking-tight text-[#333333]">
-            {settings.footerQuickTitle}
+            {tLabel(settings.footerQuickTitle)}
           </h4>
           <ul className="space-y-2 text-sm text-slate-600">
             {quickLinks.map((link) => (
@@ -203,7 +205,7 @@ export function StorefrontFooter({
                   href={link.href}
                   className="transition-colors hover:text-[#128C7E]"
                 >
-                  {link.label}
+                  {tLabel(link.label)}
                 </Link>
               </li>
             ))}
@@ -213,7 +215,7 @@ export function StorefrontFooter({
         {/* Column 4: Useful Links */}
         <div>
           <h4 className="mb-3.5 text-lg font-semibold tracking-tight text-[#333333]">
-            {settings.footerUsefulTitle}
+            {tLabel(settings.footerUsefulTitle)}
           </h4>
           <ul className="space-y-2 text-sm text-slate-600">
             {usefulLinks.map((link) => (
@@ -222,7 +224,7 @@ export function StorefrontFooter({
                   href={link.href}
                   className="transition-colors hover:text-[#128C7E]"
                 >
-                  {link.label}
+                  {tLabel(link.label)}
                 </Link>
               </li>
             ))}
@@ -230,15 +232,25 @@ export function StorefrontFooter({
         </div>
       </div>
 
-      {/* Bottom Copyright */}
+      {/* Bottom Copyright + Payment Gateway Strip */}
       <div className="border-t border-slate-200 bg-slate-200/40 px-4 py-4 text-xs text-slate-600 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-1.5 text-center sm:flex-row sm:text-left">
-          <p>
+        <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-3 text-center lg:flex-row lg:gap-6 lg:text-left">
+          <p className="shrink-0">
             {settings.footerCopyright ||
               `Copyright © ${new Date().getFullYear()} ${settings.storeName}. All rights reserved.`}
           </p>
-          <p className="font-medium text-slate-600">
-            Developed by{" "}
+
+          <div className="order-first w-full max-w-[820px] min-w-0 lg:order-none lg:flex-1">
+            <img
+              src="/images/payment-methods-banner.png"
+              alt="Pay With VISA, Mastercard, Amex, bKash, Rocket, Upay, Nagad and Verified by SSLCommerz"
+              loading="lazy"
+              className="mx-auto h-auto w-full max-w-full rounded-md object-contain"
+            />
+          </div>
+
+          <p className="shrink-0 font-medium text-slate-600">
+            {t("footer.developedBy")}{" "}
             <a
               href="https://arntech.netlify.app/"
               target="_blank"

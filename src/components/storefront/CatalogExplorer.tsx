@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 import { ProductCard } from "./ProductCard";
 import type { ProductCardData } from "./QuickViewModal";
 
@@ -62,6 +63,7 @@ export function CatalogExplorer({
   activeFilters,
 }: CatalogExplorerProps) {
   const router = useRouter();
+  const { locale, t, tLabel } = useLocale();
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [minPrice, setMinPrice] = useState(activeFilters.minPrice ?? "");
   const [maxPrice, setMaxPrice] = useState(activeFilters.maxPrice ?? "");
@@ -108,12 +110,12 @@ export function CatalogExplorer({
       {/* Categories Accordion Card */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
         <div className="bg-[var(--shop-primary,#F05C4F)] px-4 py-3 text-sm font-bold text-white">
-          Categories
+          {t("common.categories")}
         </div>
         <div className="divide-y divide-slate-100">
           {categories.length === 0 ? (
             <p className="px-4 py-3 text-xs text-slate-500">
-              No categories available.
+              {t("header.noCategories")}
             </p>
           ) : (
             categories.map((cat) => {
@@ -172,7 +174,7 @@ export function CatalogExplorer({
       {/* Availability Filter */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
         <h3 className="mb-2.5 text-sm font-bold text-[#222222]">
-          Availability
+          {locale === "bn" ? "স্টক অবস্থা" : "Availability"}
         </h3>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
           <input
@@ -189,21 +191,21 @@ export function CatalogExplorer({
             }}
             className="h-4 w-4 accent-[#128C7E]"
           />
-          <span>In Stock Only</span>
+          <span>{t("catalog.inStock")}</span>
         </label>
       </div>
 
       {/* Price Range Filter */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
         <h3 className="mb-2.5 text-sm font-bold text-[#222222]">
-          Price Range (৳)
+          {t("catalog.priceRange")} (৳)
         </h3>
         <form onSubmit={applyPrice} className="space-y-2.5">
           <div className="grid grid-cols-2 gap-2">
             <input
               type="number"
               min="0"
-              placeholder="Min"
+              placeholder={locale === "bn" ? "সর্বনিম্ন" : "Min"}
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
               className="h-9 w-full rounded-lg border border-slate-300 px-2.5 text-xs focus:border-[#F05C4F] focus:outline-none"
@@ -211,7 +213,7 @@ export function CatalogExplorer({
             <input
               type="number"
               min="0"
-              placeholder="Max"
+              placeholder={locale === "bn" ? "সর্বোচ্চ" : "Max"}
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
               className="h-9 w-full rounded-lg border border-slate-300 px-2.5 text-xs focus:border-[#F05C4F] focus:outline-none"
@@ -221,7 +223,7 @@ export function CatalogExplorer({
             type="submit"
             className="h-9 w-full rounded-lg bg-[#128C7E] text-xs font-bold text-white transition-all duration-200 hover:bg-[#0e7367] active:scale-[0.98]"
           >
-            Apply Price
+            {t("common.apply")}
           </button>
         </form>
       </div>
@@ -229,7 +231,7 @@ export function CatalogExplorer({
       {/* Brands Filter */}
       {brands.length > 0 && (
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <h3 className="mb-2.5 text-sm font-bold text-[#222222]">Brands</h3>
+          <h3 className="mb-2.5 text-sm font-bold text-[#222222]">{t("common.brands")}</h3>
           <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
             {brands.map((brand) => {
               const active = activeFilters.brand === brand.slug;
@@ -261,7 +263,7 @@ export function CatalogExplorer({
         onClick={() => setMobileFilterOpen(false)}
         className="block w-full rounded border border-slate-300 bg-white py-2 text-center text-xs font-semibold text-slate-700 hover:border-[#F05C4F] hover:text-[#F05C4F]"
       >
-        Clear All Filters
+        {t("catalog.clearAll")}
       </Link>
     </div>
   );
@@ -290,7 +292,7 @@ export function CatalogExplorer({
       {/* Category / Catalog Banner */}
       <div className="mb-6 rounded-xl border border-slate-200 bg-gradient-to-r from-[#E6F4F1] via-white to-[#FEF2F2] px-5 py-5">
         <h1 className="text-xl font-bold text-[#222222] md:text-2xl">
-          {heading}
+          {tLabel(heading)}
         </h1>
         {subheading && (
           <p className="mt-1 text-sm text-slate-600">{subheading}</p>
@@ -307,8 +309,7 @@ export function CatalogExplorer({
           {/* Sort + Count + Mobile Filter Trigger */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-2.5">
             <p className="text-xs font-medium text-slate-600 sm:text-sm">
-              Showing <span className="font-bold text-[#222222]">{products.length}</span> of{" "}
-              <span className="font-bold text-[#222222]">{total}</span> products
+              {t("catalog.showing", { count: products.length, total })}
             </p>
 
             <div className="flex items-center gap-2.5">
@@ -318,7 +319,7 @@ export function CatalogExplorer({
                 className="flex items-center gap-1.5 rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold text-[#222222] lg:hidden"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[#F05C4F]" />
-                <span>Filters</span>
+                <span>{t("catalog.filters")}</span>
               </button>
 
               <select
@@ -329,10 +330,10 @@ export function CatalogExplorer({
                 aria-label="Sort products"
                 className="h-8 rounded border border-slate-300 bg-white px-2.5 text-xs font-medium text-[#222222] focus:border-[#F05C4F] focus:outline-none"
               >
-                <option value="newest">Sort: Newest</option>
-                <option value="popular">Sort: Popular</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
+                <option value="newest">{t("catalog.sortLatest")}</option>
+                <option value="popular">{t("catalog.sortRating")}</option>
+                <option value="price_asc">{t("catalog.sortPriceAsc")}</option>
+                <option value="price_desc">{t("catalog.sortPriceDesc")}</option>
               </select>
             </div>
           </div>
@@ -340,13 +341,13 @@ export function CatalogExplorer({
           {products.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
               <p className="text-base font-semibold text-slate-700">
-                No products found matching your selection.
+                {t("catalog.noProducts")}
               </p>
               <Link
                 href="/products"
                 className="mt-4 inline-block rounded bg-[#F05C4F] px-5 py-2 text-sm font-semibold text-white"
               >
-                Browse All Products
+                {t("catalog.resetFilters")}
               </Link>
             </div>
           ) : (
@@ -365,7 +366,7 @@ export function CatalogExplorer({
                   href={buildUrl({ page: String(page - 1) })}
                   className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#F05C4F]"
                 >
-                  Previous
+                  {t("admin.prev")}
                 </Link>
               )}
 
@@ -390,7 +391,7 @@ export function CatalogExplorer({
                   href={buildUrl({ page: String(page + 1) })}
                   className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#F05C4F]"
                 >
-                  Next
+                  {t("admin.next")}
                 </Link>
               )}
             </div>
@@ -408,7 +409,7 @@ export function CatalogExplorer({
           <div className="relative z-10 h-full w-80 max-w-[88vw] overflow-y-auto bg-[#F8FAFC] p-4 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <span className="text-base font-bold text-[#222222]">
-                Filter Products
+                {t("catalog.filters")}
               </span>
               <button
                 type="button"

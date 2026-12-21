@@ -8,6 +8,7 @@ import { CategoryCarousel } from "@/components/storefront/CategoryCarousel";
 import { CountdownTimer } from "@/components/storefront/CountdownTimer";
 import { HeroCarousel } from "@/components/storefront/HeroCarousel";
 import { ProductCard, type ProductCardData } from "@/components/storefront/ProductCard";
+import { getServerI18n } from "@/lib/i18n/server";
 import { formatBdt } from "@/lib/utils/format";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +64,7 @@ function serializeProducts(list: Array<Record<string, unknown>>): ProductCardDat
 }
 
 export default async function StorefrontHomePage() {
+  const { locale, t, tLabel } = await getServerI18n();
   let homeData: Awaited<ReturnType<typeof getPublicHomepageData>> | null = null;
   let fallbackCatalog: ProductCardData[] = [];
   let dbUnavailable = false;
@@ -107,14 +109,14 @@ export default async function StorefrontHomePage() {
               <div className="flex items-center gap-2.5">
                 <span className="h-6 w-1 rounded-full bg-[var(--shop-primary,#F05C4F)]" />
                 <h2 className="text-[20px] font-extrabold tracking-tight text-slate-900 md:text-[24px]">
-                  {cfg.categoriesTitle || "Shop by Categories"}
+                  {tLabel(cfg.categoriesTitle || "Shop by Categories")}
                 </h2>
               </div>
               <Link
                 href="/categories"
                 className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-[#F05C4F] hover:text-[#F05C4F]"
               >
-                <span>View All</span>
+                <span>{t("common.viewAll")}</span>
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -149,7 +151,7 @@ export default async function StorefrontHomePage() {
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="h-6 w-1 rounded-full bg-[var(--shop-secondary,#128C7E)]" />
                     <h2 className="text-[20px] font-extrabold tracking-tight text-slate-900 md:text-[24px]">
-                      {section.title}
+                      {tLabel(section.title)}
                     </h2>
                     {section.hasCountdown && section.countdownEndsAt && (
                       <CountdownTimer
@@ -162,7 +164,7 @@ export default async function StorefrontHomePage() {
                     href={`/products?section=${encodeURIComponent(section.slug)}`}
                     className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-[#F05C4F] hover:text-[#F05C4F]"
                   >
-                    <span>View All</span>
+                    <span>{t("common.viewAll")}</span>
                     <ChevronRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
@@ -194,13 +196,13 @@ export default async function StorefrontHomePage() {
                   <Tag className="h-5 w-5 shrink-0 text-[#F05C4F]" />
                   <div>
                     <p className="text-xs font-extrabold text-[#F05C4F]">
-                      USE CODE: {c.code}
+                      {locale === "bn" ? "কুপন কোড:" : "USE CODE:"} {c.code}
                     </p>
                     <p className="text-[11px] text-slate-600">
                       {c.description ||
                         (c.discountType === "PERCENTAGE"
-                          ? `${Number(c.discountValue)}% OFF`
-                          : `${formatBdt(Number(c.discountValue))} OFF`)}
+                          ? `${Number(c.discountValue)}% ${locale === "bn" ? "ছাড়" : "OFF"}`
+                          : `${formatBdt(Number(c.discountValue))} ${locale === "bn" ? "ছাড়" : "OFF"}`)}
                     </p>
                   </div>
                 </div>
@@ -208,7 +210,7 @@ export default async function StorefrontHomePage() {
                   href="/products"
                   className="shrink-0 rounded bg-[#F05C4F] px-3 py-1.5 text-[11px] font-bold text-white"
                 >
-                  Shop
+                  {locale === "bn" ? "কিনুন" : "Shop"}
                 </Link>
               </div>
             ))}
@@ -251,14 +253,14 @@ export default async function StorefrontHomePage() {
             <div className="flex items-center gap-2.5">
               <span className="h-6 w-1 rounded-full bg-[var(--shop-primary,#F05C4F)]" />
               <h2 className="text-[20px] font-extrabold tracking-tight text-slate-900 md:text-[24px]">
-                {cfg.featuredProductsTitle || "Featured Products"}
+                {tLabel(cfg.featuredProductsTitle || "Featured Products")}
               </h2>
             </div>
             <Link
               href="/products"
               className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-[#F05C4F] hover:text-[#F05C4F]"
             >
-              <span>Browse All</span>
+              <span>{t("common.viewAll")}</span>
               <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -282,14 +284,14 @@ export default async function StorefrontHomePage() {
             <div className="flex items-center gap-2.5">
               <span className="h-6 w-1 rounded-full bg-[var(--shop-secondary,#128C7E)]" />
               <h2 className="text-[20px] font-extrabold tracking-tight text-slate-900 md:text-[24px]">
-                {cfg.brandsTitle || "Shop by Brands"}
+                {tLabel(cfg.brandsTitle || "Popular Brands")}
               </h2>
             </div>
             <Link
               href="/brands"
               className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-[#F05C4F] hover:text-[#F05C4F]"
             >
-              <span>All Brands</span>
+              <span>{t("common.viewAll")}</span>
               <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>

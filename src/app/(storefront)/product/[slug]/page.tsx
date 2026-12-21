@@ -80,10 +80,34 @@ export default async function ProductDetailPage({
         id: rel.id,
         title: rel.title,
         slug: rel.slug,
+        shortDescription: rel.shortDescription ?? null,
+        baseRegularPrice: Number(rel.baseRegularPrice),
         baseSalePrice: Number(rel.baseSalePrice),
         weightGrams: rel.weightGrams ?? 0,
         ratingAvg: Number(rel.ratingAvg),
-        imageUrl: rel.images[0]?.url ?? null,
+        reviewCount: rel.reviewCount ?? 0,
+        category: rel.category
+          ? { name: rel.category.name, slug: rel.category.slug }
+          : null,
+        images: rel.images.map((img) => ({
+          url: img.url,
+          altText: img.altText,
+        })),
+        variants: rel.variants.map((v) => ({
+          id: v.id,
+          sku: v.sku,
+          title: v.title,
+          size: v.size,
+          colorName: v.colorName,
+          colorHex: v.colorHex,
+          regularPrice: Number(v.regularPrice),
+          salePrice: Number(v.salePrice),
+          weightGrams: v.weightGrams ?? null,
+          isDefault: v.isDefault,
+          inventory: v.inventory
+            ? { quantityOnHand: v.inventory.quantityOnHand }
+            : null,
+        })),
       }))}
     />
   );

@@ -234,8 +234,13 @@ export interface CustomerAuthContext {
 }
 
 export async function getCustomerAuthContext(): Promise<CustomerAuthContext | null> {
-  const cookieStore = await cookies();
-  const cookieValue = cookieStore.get(CUSTOMER_SESSION_COOKIE)?.value;
+  let cookieValue: string | undefined;
+  try {
+    const cookieStore = await cookies();
+    cookieValue = cookieStore.get(CUSTOMER_SESSION_COOKIE)?.value;
+  } catch {
+    return null;
+  }
   if (!cookieValue) return null;
 
   const rawToken = verifySignedToken(cookieValue, SessionScope.CUSTOMER);

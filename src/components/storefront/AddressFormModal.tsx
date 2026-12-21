@@ -13,6 +13,7 @@ import {
   useStorefront,
   type SavedAddressDto,
 } from "@/components/storefront/StorefrontProviders";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface AddressFormModalProps {
   open: boolean;
@@ -35,6 +36,7 @@ export function AddressFormModal({
   onClose,
   onSaved,
 }: AddressFormModalProps) {
+  const { t, tLabel } = useLocale();
   const {
     customer,
     savedAddresses,
@@ -52,7 +54,7 @@ export function AddressFormModal({
   const [recipientName, setRecipientName] = useState("");
   const [phone, setPhone] = useState("");
   const [addressLine, setAddressLine] = useState("");
-  const [isDefault, setIsDefault] = useState(true);
+  const [isDefault, setIsDefault] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -70,8 +72,13 @@ export function AddressFormModal({
       setRegion(reg);
       setCity(editingAddress.city || (reg === "INSIDE_DHAKA" ? "Dhaka" : "Chattogram"));
       setArea(editingAddress.area ?? "");
-      setRecipientName(editingAddress.recipientName || customer?.name || "");
-      setPhone(editingAddress.phone || customer?.phone || "");
+      setRecipientName(
+        editingAddress.recipientName &&
+          !/^Customer \d{4}$/.test(editingAddress.recipientName.trim())
+          ? editingAddress.recipientName
+          : ""
+      );
+      setPhone(editingAddress.phone || "");
       setAddressLine(editingAddress.addressLine || "");
       setIsDefault(editingAddress.isDefault);
     } else {
@@ -86,10 +93,10 @@ export function AddressFormModal({
             : "Chattogram"
       );
       setArea(defaultArea || "");
-      setRecipientName(customer?.name || "");
-      setPhone(customer?.phone || "");
+      setRecipientName("");
+      setPhone("");
       setAddressLine("");
-      setIsDefault(true);
+      setIsDefault(false);
     }
   }, [open, editingAddress, defaultRegion, defaultCity, defaultArea, customer]);
 
@@ -192,10 +199,10 @@ export function AddressFormModal({
         <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <h2 className="text-lg font-black text-slate-900">
-              {editingAddress ? "Edit Delivery Address" : "Add Delivery Address"}
+              {editingAddress ? t("address.editTitle") : t("address.addTitle")}
             </h2>
             <p className="text-xs text-slate-500">
-              Save Home, Office, or Hometown for 1-click checkout
+              {t("account.savedAddressesSub")}
             </p>
           </div>
           <button
@@ -212,7 +219,7 @@ export function AddressFormModal({
           {/* Address Label Selector */}
           <div>
             <label className="mb-1.5 block font-bold text-slate-700">
-              Address Label *
+              {t("address.label")} *
             </label>
             <div className="grid grid-cols-4 gap-2">
               {ADDRESS_LABELS.map((lbl) => {
@@ -237,7 +244,7 @@ export function AddressFormModal({
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
-                    <span>{lbl}</span>
+                    <span>{tLabel(lbl)}</span>
                   </button>
                 );
               })}
@@ -256,7 +263,7 @@ export function AddressFormModal({
           {/* Delivery Region Toggle */}
           <div>
             <label className="mb-1.5 block font-bold text-slate-700">
-              Delivery Zone *
+              {t("address.region")}
             </label>
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -269,10 +276,10 @@ export function AddressFormModal({
                 }`}
               >
                 <span className="block text-xs font-extrabold">
-                  Inside Dhaka
+                  {t("checkout.insideDhaka")}
                 </span>
                 <span className="block text-[10px] text-slate-500">
-                  Dhaka City Metro Areas
+                  {t("checkout.insideDhakaSub")}
                 </span>
               </button>
               <button
@@ -285,10 +292,10 @@ export function AddressFormModal({
                 }`}
               >
                 <span className="block text-xs font-extrabold">
-                  Outside Dhaka
+                  {t("checkout.outsideDhaka")}
                 </span>
                 <span className="block text-[10px] text-slate-500">
-                  All Districts Nationwide
+                  {t("checkout.outsideDhakaSub")}
                 </span>
               </button>
             </div>
@@ -414,7 +421,7 @@ export function AddressFormModal({
               onChange={(e) => setIsDefault(e.target.checked)}
               className="accent-[#128C7E]"
             />
-            <span>Make this my default delivery address</span>
+            <span>Save as preferred address</span>
           </label>
 
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
