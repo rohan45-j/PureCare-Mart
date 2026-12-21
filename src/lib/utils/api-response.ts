@@ -142,9 +142,7 @@ export function handleApiError(error: unknown) {
     }
   }
 
-  if (process.env.NODE_ENV !== "production") {
-    console.error("[API_ERROR]", error);
-  }
+  console.error("[API_ERROR]", error);
 
   return NextResponse.json(
     {

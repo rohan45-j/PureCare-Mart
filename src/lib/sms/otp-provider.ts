@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { BadRequestError } from "@/lib/utils/errors";
+import { AppError, BadRequestError } from "@/lib/utils/errors";
 
 /**
  * ============================================================================
@@ -89,9 +89,13 @@ export function resolveSmsOtpProvider(): SmsOtpProviderName {
 }
 
 function getOtpSecret(): string {
-  const secret = process.env.AUTH_SECRET;
+  const secret = process.env.AUTH_SECRET?.trim();
   if (!secret || secret.length < 16) {
-    throw new Error("Missing or weak AUTH_SECRET environment variable");
+    throw new AppError(
+      "Server configuration error: AUTH_SECRET (min 16 characters) is missing in environment variables.",
+      500,
+      "INTERNAL_ERROR"
+    );
   }
   return secret;
 }
@@ -383,15 +387,24 @@ export async function sendSmsOtp(input: SmsSendInput): Promise<SmsSendResult> {
     return sendViaTestConsole(input);
   }
 
-  switch (provider) {
-    case "bulksmsbd":
-      return sendViaBulkSmsBd(input, message);
-    case "greenweb":
-      return sendViaGreenWeb(input, message);
-    case "sslwireless":
-      return sendViaSslWireless(input, message);
-    case "custom_http":
-    default:
-      return sendViaCustomHttp(input, message);
+  try {
+    switch (provider) {
+      case "bulksmsbd":
+        return await sendViaBulkSmsBd(input, message);
+      case "greenweb":
+        return await sendViaGreenWeb(input, message);
+      case "sslwireless":
+        return await sendViaSslWireless(input, message);
+      case "custom_http":
+      default:
+        return await sendViaCustomHttp(input, message);
+    }
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new BadRequestError(
+      err instanceof Error
+        ? `SMS gateway error: ${err.message}`
+        : "Unable to reach SMS gateway"
+    );
   }
 }

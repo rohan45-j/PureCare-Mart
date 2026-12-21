@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { SessionScope } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { ForbiddenError, UnauthorizedError } from "@/lib/utils/errors";
+import { AppError, ForbiddenError, UnauthorizedError } from "@/lib/utils/errors";
 import type { PermissionKey } from "@/lib/constants/permissions";
 
 export const CUSTOMER_SESSION_COOKIE = "customer_session";
@@ -12,16 +12,19 @@ export const CART_TOKEN_COOKIE = "cart_token";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 function getSecret(scope: SessionScope): string {
-  const secret =
+  const envName =
+    scope === SessionScope.ADMIN ? "ADMIN_AUTH_SECRET" : "AUTH_SECRET";
+  const secret = (
     scope === SessionScope.ADMIN
       ? process.env.ADMIN_AUTH_SECRET
-      : process.env.AUTH_SECRET;
+      : process.env.AUTH_SECRET
+  )?.trim();
 
   if (!secret || secret.length < 16) {
-    throw new Error(
-      `Missing or weak ${
-        scope === SessionScope.ADMIN ? "ADMIN_AUTH_SECRET" : "AUTH_SECRET"
-      } environment variable`
+    throw new AppError(
+      `Server configuration error: ${envName} (min 16 characters) is missing in environment variables.`,
+      500,
+      "INTERNAL_ERROR"
     );
   }
   return secret;
